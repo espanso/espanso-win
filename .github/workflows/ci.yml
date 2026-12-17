@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x64, ARM64]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build Espanso.UI.slnx -c Release -p:Platform=${{ matrix.platform }}
+
+      # The runner is x64, so the ARM64 binaries can only be built here.
+      - name: Test
+        if: matrix.platform == 'x64'
+        run: dotnet test --project tests/Espanso.UI.Tests -c Release -p:Platform=x64 --no-build
+
+      - name: Smoke test
+        if: matrix.platform == 'x64'
+        run: ./scripts/smoke-test.ps1 -Configuration Release -Platform x64
