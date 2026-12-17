@@ -1,0 +1,7 @@
+<Project>
+  <!-- Directory.Build.props isn't used when building the solution, where the default would be ARM64. -->
+  <PropertyGroup>
+    <Platform Condition="'$(Platform)' == '' and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">ARM64</Platform>
+    <Platform Condition="'$(Platform)' == ''">x64</Platform>
+  </PropertyGroup>
+</Project>
