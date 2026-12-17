@@ -15,30 +15,38 @@ internal static partial class PopupWindow
     private const double DefaultDpi = 96;
 
     /// <summary>
-    /// Makes the window borderless and always on top, in the center of the display the user is
-    /// working on.
+    /// Makes the window always on top, and moves it to the display the user is working on. Windows
+    /// without a title bar are also hidden from the taskbar and Alt+Tab.
     /// </summary>
-    public static void Setup(Window window, int widthInDips, int heightInDips)
+    public static void Setup(Window window, bool hasTitleBar)
     {
         var presenter = OverlappedPresenter.Create();
-        presenter.SetBorderAndTitleBar(hasBorder: true, hasTitleBar: false);
+        presenter.SetBorderAndTitleBar(hasBorder: true, hasTitleBar);
         presenter.IsAlwaysOnTop = true;
         presenter.IsResizable = false;
         presenter.IsMaximizable = false;
         presenter.IsMinimizable = false;
         window.AppWindow.SetPresenter(presenter);
-        window.AppWindow.IsShownInSwitchers = false;
+        window.AppWindow.IsShownInSwitchers = hasTitleBar;
 
         var display = DisplayArea.GetFromWindowId(
             Win32Interop.GetWindowIdFromWindow(GetForegroundWindow()), DisplayAreaFallback.Primary);
-        var area = display.WorkArea;
+        window.AppWindow.Move(new PointInt32(display.WorkArea.X, display.WorkArea.Y));
+    }
 
-        // Windows reports the DPI of the display the window is in, so move it there first.
-        window.AppWindow.Move(new PointInt32(area.X, area.Y));
+    /// <summary>Changes the size of the content, and centers the window in its display.</summary>
+    public static void ResizeAndCenter(Window window, double widthInDips, double heightInDips)
+    {
+        var area = DisplayArea.GetFromWindowId(window.AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
         var scale = GetDpiForWindow(WindowNative.GetWindowHandle(window)) / DefaultDpi;
-        var width = Math.Min((int)(widthInDips * scale), area.Width);
-        var height = Math.Min((int)(heightInDips * scale), area.Height);
-        window.AppWindow.MoveAndResize(new RectInt32(
+
+        // Not ResizeClient: it adds the height of the title bar even if the content extends into it.
+        var appWindow = window.AppWindow;
+        var borderWidth = appWindow.Size.Width - appWindow.ClientSize.Width;
+        var borderHeight = appWindow.Size.Height - appWindow.ClientSize.Height;
+        var width = Math.Min((int)Math.Ceiling(widthInDips * scale) + borderWidth, area.Width);
+        var height = Math.Min((int)Math.Ceiling(heightInDips * scale) + borderHeight, area.Height);
+        appWindow.MoveAndResize(new RectInt32(
             area.X + ((area.Width - width) / 2),
             area.Y + ((area.Height - height) / 2),
             width,

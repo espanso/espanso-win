@@ -9,11 +9,11 @@ namespace Espanso.UI.Core.Search;
 public sealed record SearchRequest : IProtocolRequest
 {
     /// <summary>Versions of espanso older than the field send the same format as version 1.</summary>
-    public int ProtocolVersion { get; init; } = 1;
+    public int ProtocolVersion { get; set; } = 1;
 
-    public string Title { get; init; } = "espanso";
+    public string Title { get; set; } = "espanso";
 
-    public string? Hint { get; init; }
+    public string? Hint { get; set; }
 
     public required IReadOnlyList<SearchItem> Items { get; init; }
 }
@@ -24,15 +24,15 @@ public sealed record SearchItem
 
     public required string Label { get; init; }
 
-    public string? Trigger { get; init; }
+    public string? Trigger { get; set; }
 
-    public IReadOnlyList<string> SearchTerms { get; init; } = [];
+    public IReadOnlyList<string> SearchTerms { get; set; } = [];
 
     /// <summary>Whether this is one of espanso's own commands.</summary>
-    public bool IsBuiltin { get; init; }
+    public bool IsBuiltin { get; set; }
 
     /// <summary>Path of the file that defines the match, if espanso sent it.</summary>
-    public string? Source { get; init; }
+    public string? Source { get; set; }
 
     /// <summary>The label in a single line.</summary>
     [JsonIgnore]

@@ -22,7 +22,8 @@ public sealed partial class SearchWindow : Window
         ViewModel = viewModel;
         InitializeComponent();
 
-        PopupWindow.Setup(this, WidthInDips, HeightInDips);
+        PopupWindow.Setup(this, hasTitleBar: false);
+        PopupWindow.ResizeAndCenter(this, WidthInDips, HeightInDips);
         ViewModel.CloseRequested += (_, _) => CloseOnce();
         Activated += OnActivated;
         Closed += (_, _) => _isClosing = true;
