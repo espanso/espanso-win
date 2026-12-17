@@ -19,6 +19,48 @@ dotnet run --project src/Espanso.UI
 ./scripts/smoke-test.ps1                         # checks the built executable (PowerShell 7)
 ```
 
+### Running against a real espanso
+
+espanso starts the UI only when it is built **without modulo**, and it looks for `espanso-ui.exe` in
+its own folder. `scripts/build-espanso.ps1` builds it that way and copies it next to the UI. You also
+need:
+
+- the [Rust toolchain](https://rustup.rs) with the Visual Studio C++ build tools. For ARM64, also run
+  `rustup target add aarch64-pc-windows-msvc`
+- a checkout of [espanso](https://github.com/espanso/espanso) in `../espanso`, or anywhere else with
+  `-EspansoPath`
+
+```powershell
+dotnet build Espanso.UI.slnx
+./scripts/build-espanso.ps1                      # also takes -Configuration and -Platform
+```
+
+Use a separate configuration, so that you don't touch your personal one. These variables only affect
+the current terminal, and espanso requires the folders to exist:
+
+```powershell
+$env:ESPANSO_CONFIG_DIR = "$PWD/.dev/config"
+$env:ESPANSO_RUNTIME_DIR = "$PWD/.dev/runtime"
+mkdir -Force .dev/config/config, .dev/config/match, .dev/runtime
+if (-not (Test-Path .dev/config/config/default.yml)) { ni .dev/config/config/default.yml }
+```
+
+Then, in the same terminal, stop your personal espanso if it is running (otherwise both expand what
+you type) and start this one:
+
+```powershell
+$espanso = (Get-ChildItem src/Espanso.UI/bin/x64/Debug -Recurse -Filter espanso.exe).FullName
+Start-Process $espanso daemon -WindowStyle Hidden
+& $espanso cmd search                            # opens the search window
+& $espanso log | Out-Host                        # includes what the UI writes to stderr
+& $espanso stop                                  # needed before building again
+```
+
+Use `daemon`, not `start`: `start` goes through espanso's launcher, which doesn't work without modulo
+yet (#6).
+
+### Projects
+
 | Project | Contents |
 | --- | --- |
 | `src/Espanso.UI` | The WinUI 3 app |
