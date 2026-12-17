@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
 Checks the built espanso-ui.exe from the outside: bad arguments fail with an
-error on stderr, and no arguments opens the main window.
+error on stderr, no arguments opens the main window, and search answers on stdout.
 #>
 param(
     [string]$Configuration = 'Debug',
@@ -14,12 +14,39 @@ $bin = Join-Path $PSScriptRoot "../src/Espanso.UI/bin/$Platform/$Configuration"
 $exe = @(Get-ChildItem $bin -Recurse -Filter espanso-ui.exe)
 if ($exe.Count -ne 1) { throw "expected one espanso-ui.exe under $bin, found $($exe.Count)" }
 
-function Start-Ui([string[]]$Arguments) {
+function Start-Ui([string[]]$Arguments, [string]$Stdin = '') {
     $info = [System.Diagnostics.ProcessStartInfo]::new($exe[0].FullName)
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
     $info.RedirectStandardError = $true
     $info.UseShellExecute = $false
     foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
-    [System.Diagnostics.Process]::Start($info)
+    $process = [System.Diagnostics.Process]::Start($info)
+    $process.StandardInput.Write($Stdin)
+    $process.StandardInput.Close()
+    $process
+}
+
+# Waits for the window, closes it, and checks that the process ends well.
+function Close-Ui([string]$Name, [System.Diagnostics.Process]$Process) {
+    try {
+        $deadline = (Get-Date).AddSeconds(60)
+        do {
+            Start-Sleep -Milliseconds 250
+            $Process.Refresh()
+            if ($Process.HasExited) {
+                throw "${Name}: exited with $($Process.ExitCode): $($Process.StandardError.ReadToEnd())"
+            }
+            if ((Get-Date) -gt $deadline) { throw "${Name}: no window appeared" }
+        } until ($Process.MainWindowHandle -ne 0 -and $Process.MainWindowTitle -eq 'espanso')
+
+        $null = $Process.CloseMainWindow()
+        if (-not $Process.WaitForExit(30000)) { throw "${Name}: did not exit after closing the window" }
+        if ($Process.ExitCode -ne 0) { throw "${Name}: exited with $($Process.ExitCode) after closing the window" }
+    }
+    finally {
+        if (-not $Process.HasExited) { $Process.Kill() }
+    }
 }
 
 $process = Start-Ui @('nope')
@@ -29,24 +56,18 @@ if ($process.ExitCode -eq 0) { throw 'unknown subcommand: expected a non-zero ex
 if ($stderr -notmatch "unknown subcommand 'nope'") { throw "unknown subcommand: unexpected stderr '$stderr'" }
 "ok: unknown subcommand exits with $($process.ExitCode) and: $($stderr.Trim())"
 
-$process = Start-Ui @()
-try {
-    $deadline = (Get-Date).AddSeconds(60)
-    do {
-        Start-Sleep -Milliseconds 250
-        $process.Refresh()
-        if ($process.HasExited) {
-            throw "app mode: exited with $($process.ExitCode): $($process.StandardError.ReadToEnd())"
-        }
-        if ((Get-Date) -gt $deadline) { throw 'app mode: no window appeared' }
-    } until ($process.MainWindowHandle -ne 0 -and $process.MainWindowTitle -eq 'espanso')
-    "ok: app mode opened the window '$($process.MainWindowTitle)'"
+Close-Ui 'app mode' (Start-Ui @())
+'ok: app mode opens a window and exits with 0 when it is closed'
 
-    $null = $process.CloseMainWindow()
-    if (-not $process.WaitForExit(30000)) { throw 'app mode: did not exit after closing the window' }
-    if ($process.ExitCode -ne 0) { throw "app mode: exited with $($process.ExitCode) after closing the window" }
-    'ok: closing the window exits with 0'
-}
-finally {
-    if (-not $process.HasExited) { $process.Kill() }
-}
+$search = @('search', '-j', '-i', '-')
+$process = Start-Ui $search '{"title": "espanso", "items": [{"id": "1", "label": "Test"}]}'
+Close-Ui 'search' $process
+$stdout = $process.StandardOutput.ReadToEnd()
+if ($stdout -ne '{"selected":null}') { throw "search: unexpected answer '$stdout'" }
+"ok: closing the search window answers $stdout"
+
+$process = Start-Ui $search 'not json'
+if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'invalid request: did not exit' }
+$stdout = $process.StandardOutput.ReadToEnd()
+if ($process.ExitCode -eq 0 -or $stdout) { throw "invalid request: exited with $($process.ExitCode) and answered '$stdout'" }
+"ok: an invalid request exits with $($process.ExitCode) and no answer"

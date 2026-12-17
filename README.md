@@ -6,11 +6,13 @@ It is a single executable, `espanso-ui.exe`, with two modes:
 
 - **App mode** (no arguments): opens the management window.
 - **Provider mode** (`espanso-ui.exe <search|form|textview|troubleshoot|welcome> ...`): a short-lived
-  process that an espanso built without modulo starts to show a single window. Not implemented yet.
+  process that an espanso built without modulo starts to show a single window, following its
+  [UI protocol](https://github.com/espanso/espanso/blob/dev/docs/src/ch04-05-ui-protocol.md). Only
+  `search` is implemented so far.
 
 ## Development
 
-You need Windows and the .NET 10 SDK.
+You need Windows and the .NET 10 SDK, 10.0.403 or later (earlier ones bundle a runtime with a known vulnerability).
 
 ```powershell
 dotnet build Espanso.UI.slnx                     # add -p:Platform=ARM64 to build for ARM64
@@ -59,12 +61,23 @@ Start-Process $espanso daemon -WindowStyle Hidden
 Use `daemon`, not `start`: `start` goes through espanso's launcher, which doesn't work without modulo
 yet (#6).
 
+### Startup time
+
+espanso starts one process per window, so the time it takes to open matters. NativeAOT halves it, and
+needs the Visual Studio C++ build tools, with `vswhere.exe` in the `PATH`:
+
+```powershell
+dotnet publish src/Espanso.UI -c Release -p:PublishAot=true -o artifacts/aot
+```
+
+This removes `espanso-ui.exe` from the regular Release output: build again to get it back.
+
 ### Projects
 
 | Project | Contents |
 | --- | --- |
 | `src/Espanso.UI` | The WinUI 3 app |
-| `src/Espanso.UI.Core` | Argument parsing, and the backend interfaces with their mocks. No WinUI dependency |
+| `src/Espanso.UI.Core` | Everything that doesn't depend on WinUI: arguments, protocol, view models, and the backend interfaces with their mocks |
 | `tests/Espanso.UI.Tests` | Unit tests for `Espanso.UI.Core` |
 
 Use only `ThemeResource` brushes in XAML, never hardcoded colors, so that Light, Dark and High

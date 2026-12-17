@@ -1,4 +1,9 @@
+using System.Text.Json;
 using Espanso.UI.Core.Cli;
+using Espanso.UI.Core.Providers;
+using Espanso.UI.Core.Search;
+using Espanso.UI.Search;
+using Espanso.UI.ViewModels;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
@@ -12,12 +17,19 @@ public static class Program
         switch (CommandLine.Parse(args))
         {
             case LaunchMode.App:
-                RunApp();
+                RunApp(() => new MainWindow(new MainViewModel()));
                 return ExitCodes.Success;
 
-            case LaunchMode.Provider:
-                StandardError.WriteLine($"espanso-ui: '{args[0]}' is not implemented yet");
-                return ExitCodes.Failure;
+            case LaunchMode.Provider provider:
+                try
+                {
+                    return RunProvider(provider.Request, args[0]);
+                }
+                catch (ProviderException e)
+                {
+                    StandardError.WriteLine($"espanso-ui: {args[0]}: {e.Message}");
+                    return ExitCodes.Failure;
+                }
 
             case LaunchMode.Invalid invalid:
                 StandardError.WriteLine($"espanso-ui: {invalid.Error}");
@@ -28,14 +40,40 @@ public static class Program
         }
     }
 
-    private static void RunApp()
+    private static int RunProvider(ProviderRequest request, string subcommand)
+    {
+        switch (request.Kind)
+        {
+            case ProviderKind.Search:
+                RunSearch(request);
+                return ExitCodes.Success;
+
+            default:
+                StandardError.WriteLine($"espanso-ui: '{subcommand}' is not implemented yet");
+                return ExitCodes.Failure;
+        }
+    }
+
+    private static void RunSearch(ProviderRequest request)
+    {
+        var search = ProviderInput.Parse(ProviderInput.Read(request), SearchJsonContext.Default.SearchRequest);
+        var viewModel = new SearchViewModel(search);
+        RunApp(() => new SearchWindow(viewModel));
+
+        // Written as bytes, because Console.Out could use another encoding.
+        using var stdout = Console.OpenStandardOutput();
+        JsonSerializer.Serialize(stdout, new SearchResponse(viewModel.SelectedId), SearchJsonContext.Default.SearchResponse);
+    }
+
+    /// <summary>Shows a window, and returns when it is closed.</summary>
+    private static void RunApp(Func<Window> createWindow)
     {
         WinRT.ComWrappersSupport.InitializeComWrappers();
         Application.Start(_ =>
         {
             var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());
             SynchronizationContext.SetSynchronizationContext(context);
-            new App();
+            new App(createWindow);
         });
     }
 }
