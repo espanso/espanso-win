@@ -59,6 +59,10 @@ public static class ProviderInput
     }
 }
 
+/// <summary>
+/// A request. Its optional properties need a setter: with <c>init</c>, the JSON source generator
+/// replaces their default values when the request doesn't have them.
+/// </summary>
 public interface IProtocolRequest
 {
     int ProtocolVersion { get; }

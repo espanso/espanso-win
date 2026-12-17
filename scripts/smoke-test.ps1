@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
 Checks the built espanso-ui.exe from the outside: bad arguments fail with an
-error on stderr, no arguments opens the main window, and search answers on stdout.
+error on stderr, no arguments opens the main window, and search and form answer on stdout.
 #>
 param(
     [string]$Configuration = 'Debug',
@@ -65,6 +65,12 @@ Close-Ui 'search' $process
 $stdout = $process.StandardOutput.ReadToEnd()
 if ($stdout -ne '{"selected":null}') { throw "search: unexpected answer '$stdout'" }
 "ok: closing the search window answers $stdout"
+
+$process = Start-Ui @('form', '-j', '-i', '-') '{"title": "espanso", "layout": "Hi [[name]], welcome"}'
+Close-Ui 'form' $process
+$stdout = $process.StandardOutput.ReadToEnd()
+if ($stdout -ne '{}') { throw "form: unexpected answer '$stdout'" }
+"ok: closing the form answers $stdout"
 
 $process = Start-Ui $search 'not json'
 if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'invalid request: did not exit' }

@@ -8,7 +8,7 @@ It is a single executable, `espanso-ui.exe`, with two modes:
 - **Provider mode** (`espanso-ui.exe <search|form|textview|troubleshoot|welcome> ...`): a short-lived
   process that an espanso built without modulo starts to show a single window, following its
   [UI protocol](https://github.com/espanso/espanso/blob/dev/docs/src/ch04-05-ui-protocol.md). Only
-  `search` is implemented so far.
+  `search` and `form` are implemented so far.
 
 ## Development
 

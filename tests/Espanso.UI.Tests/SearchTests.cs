@@ -51,6 +51,15 @@ public class SearchTests
         Assert.True(Assert.Single(request.Items).IsBuiltin);
     }
 
+    [Fact]
+    public void Works_without_the_optional_fields()
+    {
+        var request = Parse("""{"items": [{"id": "1", "label": "a"}]}""");
+
+        Assert.Equal("espanso", request.Title);
+        Assert.Empty(SearchFilter.Apply(request.Items, "b"));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("null")]
