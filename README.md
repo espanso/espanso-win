@@ -61,6 +61,14 @@ Start-Process $espanso daemon -WindowStyle Hidden
 Use `daemon`, not `start`: `start` goes through espanso's launcher, which doesn't work without modulo
 yet (#6).
 
+`scripts/e2e-test.ps1` checks search and forms with that espanso, up to the text that it inserts. It
+uses its own configuration, and you don't need to stop your personal espanso. It takes the focus and
+sends keys, so don't use the computer while it runs:
+
+```powershell
+./scripts/e2e-test.ps1                           # -Repeat 20 helps to find focus problems
+```
+
 ### Startup time
 
 espanso starts one process per window, so the time it takes to open matters. NativeAOT halves it, and
