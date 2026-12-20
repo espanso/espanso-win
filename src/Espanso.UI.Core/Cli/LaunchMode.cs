@@ -20,6 +20,7 @@ public enum ProviderKind
     TextView,
     Troubleshoot,
     Welcome,
+    Wizard,
 }
 
 public sealed record ProviderRequest(ProviderKind Kind)

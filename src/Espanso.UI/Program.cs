@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Espanso.UI.Core.Cli;
@@ -6,12 +7,14 @@ using Espanso.UI.Core.Providers;
 using Espanso.UI.Core.Search;
 using Espanso.UI.Core.Troubleshoot;
 using Espanso.UI.Core.Welcome;
+using Espanso.UI.Core.Wizard;
 using Espanso.UI.Form;
 using Espanso.UI.Search;
 using Espanso.UI.TextView;
 using Espanso.UI.Troubleshoot;
 using Espanso.UI.ViewModels;
 using Espanso.UI.Welcome;
+using Espanso.UI.Wizard;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
@@ -74,6 +77,10 @@ public static class Program
                 RunApp(() => new WelcomeWindow(welcome));
                 return ExitCodes.Success;
 
+            case ProviderKind.Wizard:
+                RunWizard();
+                return ExitCodes.Success;
+
             default:
                 throw new InvalidOperationException("unhandled provider");
         }
@@ -107,6 +114,22 @@ public static class Program
             Console.Out.Flush();
         });
         RunApp(() => new TroubleshootWindow(viewModel));
+    }
+
+    private static void RunWizard()
+    {
+        // espanso keeps stdin open, and reads UTF-8 without a byte order mark.
+        using var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
+        using var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
+        var connection = new WizardConnection(input, output);
+        var viewModel = new WizardViewModel(connection.ReadRequest(), connection.RunAsync);
+        RunApp(() => new WizardWindow(viewModel));
+
+        // Without this, espanso understands that the user closed the wizard, and doesn't start.
+        if (viewModel.IsCompleted)
+        {
+            connection.Send(WizardAction.Complete);
+        }
     }
 
     private static void WriteAnswer<T>(T answer, JsonTypeInfo<T> type)

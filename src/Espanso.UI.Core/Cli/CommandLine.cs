@@ -20,6 +20,7 @@ public static class CommandLine
             "textview" => ProviderKind.TextView,
             "troubleshoot" => ProviderKind.Troubleshoot,
             "welcome" => ProviderKind.Welcome,
+            "wizard" => ProviderKind.Wizard,
             _ => null,
         };
 
@@ -66,6 +67,11 @@ public static class CommandLine
         if (kind == ProviderKind.TextView && request.Title is null)
         {
             return new LaunchMode.Invalid($"'{args[0]}' requires '--title <title>'");
+        }
+
+        if (kind == ProviderKind.Wizard && request.Input != ProviderRequest.Stdin)
+        {
+            return new LaunchMode.Invalid($"'{args[0]}' is a conversation, so it requires '-i -'");
         }
 
         return new LaunchMode.Provider(request);
