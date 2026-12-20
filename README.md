@@ -5,11 +5,15 @@ The Windows UI for [espanso](https://github.com/espanso/espanso), built with Win
 It is a single executable, `espanso-ui.exe`, with two modes:
 
 - **App mode** (no arguments): opens the management window.
-- **Provider mode** (`espanso-ui.exe <search|form|textview|troubleshoot|welcome> ...`): a short-lived
+- **Provider mode** (`espanso-ui.exe <search|form|textview|troubleshoot|welcome|wizard> ...`): a short-lived
   process that an espanso built without modulo starts to show a single window, following its
   [UI protocol](https://github.com/espanso/espanso/blob/dev/docs/src/ch04-05-ui-protocol.md).
 
 ## Screenshots
+
+| First-run wizard | Wizard options |
+| --- | --- |
+| ![First page of the wizard](docs/images/wizard.png) | ![Wizard page to start espanso with Windows](docs/images/wizard-auto-start.png) |
 
 | Welcome | Text view |
 | --- | --- |
@@ -67,8 +71,9 @@ Start-Process $espanso daemon -WindowStyle Hidden
 & $espanso stop                                  # needed before building again
 ```
 
-Use `daemon`, not `start`: `start` goes through espanso's launcher, which doesn't work without modulo
-yet (#6).
+`& $espanso launcher` starts it like the first time, with the wizard. Its choices are real: they change
+what starts with Windows and the `PATH`, also with a separate configuration. The wizard needs an espanso
+with [espanso#2923](https://github.com/espanso/espanso/pull/2923).
 
 `scripts/e2e-test.ps1` checks search and forms with that espanso, up to the text that it inserts. It
 uses its own configuration, and you don't need to stop your personal espanso. It takes the focus and

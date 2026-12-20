@@ -15,7 +15,7 @@ $bin = Join-Path $PSScriptRoot "../src/Espanso.UI/bin/$Platform/$Configuration"
 $exe = @(Get-ChildItem $bin -Recurse -Filter espanso-ui.exe)
 if ($exe.Count -ne 1) { throw "expected one espanso-ui.exe under $bin, found $($exe.Count)" }
 
-function Start-Ui([string[]]$Arguments, [string]$Stdin = '') {
+function Start-Ui([string[]]$Arguments, [string]$Stdin = '', [switch]$KeepStdinOpen) {
     $info = [System.Diagnostics.ProcessStartInfo]::new($exe[0].FullName)
     $info.RedirectStandardInput = $true
     $info.RedirectStandardOutput = $true
@@ -24,7 +24,7 @@ function Start-Ui([string[]]$Arguments, [string]$Stdin = '') {
     foreach ($argument in $Arguments) { $info.ArgumentList.Add($argument) }
     $process = [System.Diagnostics.Process]::Start($info)
     $process.StandardInput.Write($Stdin)
-    $process.StandardInput.Close()
+    if ($KeepStdinOpen) { $process.StandardInput.Flush() } else { $process.StandardInput.Close() }
     $process
 }
 
@@ -87,6 +87,13 @@ foreach ($window in $windows) {
     if ($output) { throw "$($window.Name): unexpected output '$output'" }
     "ok: $($window.Name) opens, and exits with 0 when it is closed"
 }
+
+# The wizard must not wait for the end of stdin. Closing it isn't completing it.
+$process = Start-Ui (@('wizard') + $json) "{`"version`": `"1.0`", `"pages`": [`"welcome`", `"auto_start`"]}`n" -KeepStdinOpen
+Close-Ui 'wizard' $process
+$output = $process.StandardOutput.ReadToEnd() + $process.StandardError.ReadToEnd()
+if ($output) { throw "wizard: unexpected output '$output'" }
+'ok: wizard opens with stdin open, and closing it exits with 0 and sends no actions'
 
 $process = Start-Ui $search 'not json'
 if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'invalid request: did not exit' }

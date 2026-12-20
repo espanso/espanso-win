@@ -16,6 +16,7 @@ public class CommandLineTests
     [InlineData("form", ProviderKind.Form)]
     [InlineData("troubleshoot", ProviderKind.Troubleshoot)]
     [InlineData("welcome", ProviderKind.Welcome)]
+    [InlineData("wizard", ProviderKind.Wizard)]
     public void Parses_json_providers(string subcommand, ProviderKind kind)
     {
         Assert.Equal(
@@ -42,6 +43,7 @@ public class CommandLineTests
     [InlineData("missing value for '--title'", "textview", "--title")]
     [InlineData("'form' requires '-i <file|->'", "form", "-j")]
     [InlineData("'welcome' requires '-i <file|->'", "welcome")]
+    [InlineData("'wizard' is a conversation, so it requires '-i -'", "wizard", "-j", "-i", "request.json")]
     [InlineData("'textview' requires '--title <title>'", "textview", "-i", "-")]
     public void Rejects_invalid_arguments(string error, params string[] args)
     {
