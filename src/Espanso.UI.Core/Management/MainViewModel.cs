@@ -38,8 +38,9 @@ public sealed partial class MainViewModel(
     /// <summary>Creates the view models for the espanso of this computer.</summary>
     /// <param name="uiFolder">Folder of the executable of the UI.</param>
     /// <param name="uiVersion">Version of the UI.</param>
+    /// <param name="bundledEspanso">Version of the espanso that the installer of this UI includes.</param>
     /// <param name="paths">The folders of that espanso.</param>
-    public static MainViewModel Create(string uiFolder, string uiVersion, out EspansoPaths paths)
+    public static MainViewModel Create(string uiFolder, string uiVersion, string bundledEspanso, out EspansoPaths paths)
     {
         var executable = EspansoCli.FindExecutable(uiFolder, Environment.GetEnvironmentVariable("PATH"));
         paths = EspansoPaths.Find(Path.GetDirectoryName(executable) ?? uiFolder);
@@ -55,6 +56,7 @@ public sealed partial class MainViewModel(
                 daemon,
                 new LogSource(paths),
                 uiVersion,
+                bundledEspanso,
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
             new SettingsViewModel(new ConfigStore(paths)));
     }

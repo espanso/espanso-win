@@ -253,12 +253,13 @@ public class ManagementTests
     {
         var paths = new EspansoPaths(@"C:\Users\someone\AppData\Roaming\espanso", null, @"c:\users\someone\AppData\Local\espanso");
         var viewModel = new DiagnosticsViewModel(
-            paths, null, new MockDaemonClient(), new MockLogSource(), "0.1.0", @"C:\Users\someone");
+            paths, null, new MockDaemonClient(), new MockLogSource(), "0.1.0", "2.4.1 (2c5fe2e2)", @"C:\Users\someone");
         await viewModel.LoadAsync();
 
         Assert.Equal(2, viewModel.LogLines.Count);
         Assert.Contains("Espanso: 2.4.1", viewModel.Report);
         Assert.Contains("Espanso UI: 0.1.0", viewModel.Report);
+        Assert.Contains("Bundled espanso: 2.4.1 (2c5fe2e2)", viewModel.Report);
         Assert.Contains(@"Configuration: %USERPROFILE%\AppData\Roaming\espanso", viewModel.Report);
         Assert.DoesNotContain("someone", viewModel.Report, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("mock log line", viewModel.Report);

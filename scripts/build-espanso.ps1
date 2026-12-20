@@ -12,13 +12,17 @@ built in release mode.
 
 .PARAMETER Platform
 x64 or ARM64. Defaults to the architecture of this machine.
+
+.PARAMETER Destination
+File to copy espanso.exe to, instead of next to the UI. The UI doesn't have to be built.
 #>
 param(
     [string]$EspansoPath = (Join-Path $PSScriptRoot '../../espanso'),
     [ValidateSet('Debug', 'Release')]
     [string]$Configuration = 'Debug',
     [ValidateSet('x64', 'ARM64')]
-    [string]$Platform = ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64' ? 'ARM64' : 'x64')
+    [string]$Platform = ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64' ? 'ARM64' : 'x64'),
+    [string]$Destination
 )
 
 $ErrorActionPreference = 'Stop'
@@ -28,17 +32,19 @@ if (-not (Test-Path (Join-Path $EspansoPath 'Cargo.toml'))) {
 }
 $EspansoPath = (Resolve-Path $EspansoPath).Path
 
-$project = Join-Path $PSScriptRoot '../src/Espanso.UI/Espanso.UI.csproj'
-$uiDir = dotnet msbuild $project -getProperty:TargetDir "-p:Configuration=$Configuration" "-p:Platform=$Platform"
-if ($LASTEXITCODE -ne 0) { throw "could not get the UI output folder: $uiDir" }
-if (-not (Test-Path (Join-Path $uiDir 'espanso-ui.exe'))) {
-    throw "the UI is not built: run 'dotnet build Espanso.UI.slnx -c $Configuration -p:Platform=$Platform' first"
-}
+if (-not $Destination) {
+    $project = Join-Path $PSScriptRoot '../src/Espanso.UI/Espanso.UI.csproj'
+    $uiDir = dotnet msbuild $project -getProperty:TargetDir "-p:Configuration=$Configuration" "-p:Platform=$Platform"
+    if ($LASTEXITCODE -ne 0) { throw "could not get the UI output folder: $uiDir" }
+    if (-not (Test-Path (Join-Path $uiDir 'espanso-ui.exe'))) {
+        throw "the UI is not built: run 'dotnet build Espanso.UI.slnx -c $Configuration -p:Platform=$Platform' first"
+    }
 
-# Windows locks running executables. Find out now instead of after a long build.
-$destination = Join-Path $uiDir 'espanso.exe'
-if (Get-Process espanso -ErrorAction Ignore | Where-Object Path -eq $destination) {
-    throw "espanso is running from '$destination': stop it first"
+    # Windows locks running executables. Find out now instead of after a long build.
+    $Destination = Join-Path $uiDir 'espanso.exe'
+    if (Get-Process espanso -ErrorAction Ignore | Where-Object Path -eq $Destination) {
+        throw "espanso is running from '$Destination': stop it first"
+    }
 }
 
 $target = $Platform -eq 'ARM64' ? 'aarch64-pc-windows-msvc' : 'x86_64-pc-windows-msvc'
@@ -55,5 +61,5 @@ finally {
     Pop-Location
 }
 
-Copy-Item (Join-Path $targetDir "$target/release/espanso.exe") $destination
-"Copied espanso.exe to $uiDir"
+Copy-Item (Join-Path $targetDir "$target/release/espanso.exe") $Destination
+"Copied espanso.exe to $Destination"
