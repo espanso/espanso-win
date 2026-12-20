@@ -1,0 +1,50 @@
+name: Release
+
+# Creates a draft, to check it before publishing it.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    uses: ./.github/workflows/installer.yml
+    with:
+      sign: ${{ vars.SIGNPATH_PROJECT_SLUG != '' }}
+    secrets: inherit
+
+  release:
+    needs: installer
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installer-*
+          path: artifacts/release
+          merge-multiple: true
+
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IS_SIGNED: ${{ vars.SIGNPATH_PROJECT_SLUG != '' }}
+        run: |
+          $json = dotnet msbuild src/Espanso.UI/Espanso.UI.csproj -getProperty:Version -getProperty:BundledEspansoVersion -getProperty:BundledEspansoCommit
+          if ($LASTEXITCODE -ne 0) { throw "$json" }
+          $versions = ($json | ConvertFrom-Json).Properties
+          if ($env:GITHUB_REF_NAME -ne "v$($versions.Version)") { throw "the tag is $env:GITHUB_REF_NAME, but the version of the UI is $($versions.Version)" }
+
+          $commit = $versions.BundledEspansoCommit
+          $notes = "Includes espanso $($versions.BundledEspansoVersion) ([$($commit.Substring(0, 8))](https://github.com/espanso/espanso/commit/$commit))."
+          if ($env:IS_SIGNED -ne 'true') { $notes += "`n`nThese installers are not signed, so Windows shows a warning." }
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem artifacts/release/*.exe) --draft --verify-tag --generate-notes --notes $notes
+          if ($LASTEXITCODE -ne 0) { throw 'could not create the release' }

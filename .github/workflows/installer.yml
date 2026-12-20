@@ -1,0 +1,139 @@
+name: Installer
+
+on:
+  workflow_call:
+    inputs:
+      sign:
+        description: Sign the executables and the installer with SignPath
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    name: Installer (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - platform: ARM64
+            os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Read the pinned espanso
+        id: espanso
+        run: |
+          $commit = dotnet msbuild src/Espanso.UI/Espanso.UI.csproj -getProperty:BundledEspansoCommit
+          if ($LASTEXITCODE -ne 0) { throw $commit }
+          "commit=$commit" >> $env:GITHUB_OUTPUT
+
+      # Until espanso publishes it: https://github.com/espanso/espanso/issues/2911
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: artifacts/espansod.exe
+          key: espansod-${{ matrix.platform }}-${{ steps.espanso.outputs.commit }}-${{ hashFiles('scripts/build-espanso.ps1') }}
+
+      - uses: actions/checkout@v7
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          repository: espanso/espanso
+          ref: ${{ steps.espanso.outputs.commit }}
+          path: artifacts/espanso
+          persist-credentials: false
+
+      - name: Build espanso
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          rustup target add ${{ matrix.target }}
+          ./scripts/build-espanso.ps1 -EspansoPath artifacts/espanso -Platform ${{ matrix.platform }} -Destination artifacts/espansod.exe
+
+      - name: Build the files to install
+        run: ./scripts/build-installer.ps1 -Step App -Platform ${{ matrix.platform }} -EspansoExe artifacts/espansod.exe
+
+      - name: Upload the executables to sign
+        id: unsigned-app
+        if: inputs.sign
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-app-${{ matrix.platform }}
+          path: |
+            artifacts/installer/${{ matrix.platform }}/espansod.exe
+            artifacts/installer/${{ matrix.platform }}/espanso-ui.exe
+
+      - name: Sign the executables
+        if: inputs.sign
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.unsigned-app.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: artifacts/installer/${{ matrix.platform }}
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress
+
+      - name: Build the installer
+        run: ./scripts/build-installer.ps1 -Step Installer -Platform ${{ matrix.platform }}
+
+      - name: Upload the installer to sign
+        id: unsigned-installer
+        if: inputs.sign
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-installer-${{ matrix.platform }}
+          path: artifacts/installer/Espanso-Win-UI-Installer-${{ matrix.platform }}.exe
+
+      - name: Sign the installer
+        if: inputs.sign
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: artifacts/installer
+
+      - name: Check the signatures
+        if: inputs.sign
+        run: |
+          $files = "${{ matrix.platform }}/espansod.exe", "${{ matrix.platform }}/espanso-ui.exe", "Espanso-Win-UI-Installer-${{ matrix.platform }}.exe"
+          foreach ($file in $files) {
+            $status = (Get-AuthenticodeSignature "artifacts/installer/$file").Status
+            if ($status -ne 'Valid') { throw "${file}: the signature is $status" }
+          }
+
+      - name: Test the installer
+        run: ./scripts/installer-test.ps1 -Platform ${{ matrix.platform }}
+
+      - name: Upload the logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-logs-${{ matrix.platform }}
+          path: artifacts/installer/*.log
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer-${{ matrix.platform }}
+          path: artifacts/installer/Espanso-Win-UI-Installer-${{ matrix.platform }}.exe

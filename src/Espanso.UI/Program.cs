@@ -62,7 +62,9 @@ public static class Program
             version = $"{number}+{commit[..8]}"; // It has 64 characters.
         }
 
-        var viewModel = MainViewModel.Create(AppContext.BaseDirectory, version, out var paths);
+        var bundledEspanso = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .First(metadata => metadata.Key == "BundledEspanso").Value!;
+        var viewModel = MainViewModel.Create(AppContext.BaseDirectory, version, bundledEspanso, out var paths);
         RunApp(() => new MainWindow(viewModel, paths.Config));
     }
 

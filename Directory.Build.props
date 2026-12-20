@@ -8,6 +8,10 @@
     <!-- This repo uses SHA-256 git hashes, which SourceLink in .NET SDK 10.0.302 rejects as invalid. -->
     <EnableSourceLink>false</EnableSourceLink>
 
+    <!-- The espanso in the installer: a commit of https://github.com/espanso/espanso, and its version. -->
+    <BundledEspansoVersion>2.4.1</BundledEspansoVersion>
+    <BundledEspansoCommit>2c5fe2e2982dc38b79cd577a242b31c7edbd7cd8</BundledEspansoCommit>
+
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>

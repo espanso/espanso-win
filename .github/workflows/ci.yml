@@ -38,3 +38,6 @@ jobs:
       - name: Smoke test
         if: matrix.platform == 'x64'
         run: ./scripts/smoke-test.ps1 -Configuration Release -Platform x64
+
+  installer:
+    uses: ./.github/workflows/installer.yml

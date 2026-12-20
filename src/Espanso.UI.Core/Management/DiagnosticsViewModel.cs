@@ -6,7 +6,8 @@ using Espanso.UI.Core.TextView;
 namespace Espanso.UI.Core.Management;
 
 public sealed partial class DiagnosticsViewModel(
-    EspansoPaths paths, string? executable, IDaemonClient daemon, ILogSource log, string uiVersion, string home) : ObservableObject
+    EspansoPaths paths, string? executable, IDaemonClient daemon, ILogSource log, string uiVersion,
+    string bundledEspanso, string home) : ObservableObject
 {
     /// <summary>A list, and not an interface, because NativeAOT has to know the type.</summary>
     [ObservableProperty]
@@ -52,6 +53,7 @@ public sealed partial class DiagnosticsViewModel(
         [
             new("Espanso", version),
             new("Espanso UI", uiVersion),
+            new("Bundled espanso", bundledEspanso),
             new("Status", isRunning ? "Running" : "Not running"),
             new("Windows", $"{Environment.OSVersion.Version} ({RuntimeInformation.OSArchitecture})"),
             new("Executable", executable ?? "Not found"),

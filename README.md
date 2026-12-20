@@ -121,6 +121,30 @@ dotnet publish src/Espanso.UI -c Release -p:PublishAot=true -o artifacts/aot
 
 This removes `espanso-ui.exe` from the regular Release output: build again to get it back.
 
+### Installer
+
+It installs the UI and an espanso without modulo in the folder of the official installer, which it
+uninstalls first. The configuration is never changed. You need [Inno Setup](https://jrsoftware.org/isinfo.php)
+(`winget install JRSoftware.InnoSetup`), and everything that is needed to build espanso and for NativeAOT:
+
+```powershell
+./scripts/build-installer.ps1                    # leaves it in artifacts/installer
+```
+
+The espanso that it includes is pinned in `Directory.Build.props`, and `../espanso` has to be in that commit.
+In the installation it is `espansod.exe`, and `espanso` is a `.cmd` file, like in the official one: a terminal
+doesn't wait for the output of `espanso.exe`.
+
+On the first start, the wizard of espanso asks whether to start it with Windows. If an espanso that was
+replaced already did, the installer keeps it.
+
+`scripts/installer-test.ps1` installs, updates and uninstalls it for real. It refuses to run where espanso is
+already used, so it's meant for CI.
+
+To release, push a tag with the version of `Espanso.UI.csproj`, like `v0.1.0`. This creates a draft with the
+installers. They are signed only if the repository has the secret `SIGNPATH_API_TOKEN` and the variables
+`SIGNPATH_ORGANIZATION_ID` and `SIGNPATH_PROJECT_SLUG`. The SignPath project needs the policy `release-signing`
+and two artifact configurations: `app`, for the two executables, and `installer`.
 ### Projects
 
 | Project | Contents |
