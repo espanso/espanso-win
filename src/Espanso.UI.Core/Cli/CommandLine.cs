@@ -21,6 +21,7 @@ public static class CommandLine
             "troubleshoot" => ProviderKind.Troubleshoot,
             "welcome" => ProviderKind.Welcome,
             "wizard" => ProviderKind.Wizard,
+            "tray" => ProviderKind.Tray,
             _ => null,
         };
 

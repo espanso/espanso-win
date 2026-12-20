@@ -98,6 +98,12 @@ $output = $process.StandardOutput.ReadToEnd() + $process.StandardError.ReadToEnd
 if ($output) { throw "wizard: unexpected output '$output'" }
 'ok: wizard opens with stdin open, and closing it exits with 0 and sends no actions'
 
+$process = Start-Ui (@('tray') + $json) '{"protocol_version": 1, "version": "2.4.1", "enabled": true}'
+Close-Ui 'tray' $process
+$output = $process.StandardOutput.ReadToEnd() + $process.StandardError.ReadToEnd()
+if ($output) { throw "tray: unexpected output '$output'" }
+'ok: tray opens, and closing it exits with 0 and sends no actions'
+
 $process = Start-Ui $search 'not json'
 if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'invalid request: did not exit' }
 $stdout = $process.StandardOutput.ReadToEnd()

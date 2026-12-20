@@ -17,6 +17,7 @@ public class CommandLineTests
     [InlineData("troubleshoot", ProviderKind.Troubleshoot)]
     [InlineData("welcome", ProviderKind.Welcome)]
     [InlineData("wizard", ProviderKind.Wizard)]
+    [InlineData("tray", ProviderKind.Tray)]
     public void Parses_json_providers(string subcommand, ProviderKind kind)
     {
         Assert.Equal(

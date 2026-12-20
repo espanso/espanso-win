@@ -5,7 +5,7 @@ The Windows UI for [espanso](https://github.com/espanso/espanso), built with Win
 It is a single executable, `espanso-ui.exe`, with two modes:
 
 - **App mode** (no arguments): opens the management window.
-- **Provider mode** (`espanso-ui.exe <search|form|textview|troubleshoot|welcome|wizard> ...`): a short-lived
+- **Provider mode** (`espanso-ui.exe <search|form|textview|troubleshoot|welcome|wizard|tray> ...`): a short-lived
   process that an espanso built without modulo starts to show a single window, following its
   [UI protocol](https://github.com/espanso/espanso/blob/dev/docs/src/ch04-05-ui-protocol.md).
 
@@ -22,6 +22,10 @@ It is a single executable, `espanso-ui.exe`, with two modes:
 | Search | Welcome | Text view |
 | --- | --- | --- |
 | ![Search window with the triggers, the matches and their files](docs/images/search.png) | ![Welcome window, with a box to try espanso](docs/images/welcome.png) | ![Text view with a log and two selected lines](docs/images/textview.png) |
+
+| Tray flyout |
+| --- |
+| ![Flyout of the tray icon, with a switch to disable espanso and a list of actions](docs/images/tray.png) |
 
 | Configuration problems | Configuration that can't be loaded |
 | --- | --- |
@@ -86,6 +90,12 @@ sends keys, so don't use the computer while it runs:
 ```powershell
 ./scripts/e2e-test.ps1                           # -Repeat 20 helps to find focus problems
 ```
+
+### Tray flyout
+
+The tray icon belongs to espanso, which starts `espanso-ui.exe tray` each time the user clicks it. So there is
+only one icon, and the UI doesn't run in the background. If the flyout fails, espanso shows its native menu
+instead. It needs an espanso with [espanso#2928](https://github.com/espanso/espanso/issues/2928).
 
 ### Management window
 
