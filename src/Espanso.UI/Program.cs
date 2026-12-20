@@ -7,12 +7,14 @@ using Espanso.UI.Core.Form;
 using Espanso.UI.Core.Management;
 using Espanso.UI.Core.Providers;
 using Espanso.UI.Core.Search;
+using Espanso.UI.Core.Tray;
 using Espanso.UI.Core.Troubleshoot;
 using Espanso.UI.Core.Welcome;
 using Espanso.UI.Core.Wizard;
 using Espanso.UI.Form;
 using Espanso.UI.Search;
 using Espanso.UI.TextView;
+using Espanso.UI.Tray;
 using Espanso.UI.Troubleshoot;
 using Espanso.UI.Welcome;
 using Espanso.UI.Wizard;
@@ -94,6 +96,10 @@ public static class Program
                 RunWizard();
                 return ExitCodes.Success;
 
+            case ProviderKind.Tray:
+                RunTray(request);
+                return ExitCodes.Success;
+
             default:
                 throw new InvalidOperationException("unhandled provider");
         }
@@ -143,6 +149,17 @@ public static class Program
         {
             connection.Send(WizardAction.Complete);
         }
+    }
+
+    private static void RunTray(ProviderRequest request)
+    {
+        var cursor = PopupWindow.GetCursor(); // First, because the user can move the mouse after the click.
+        var tray = ProviderInput.Parse(ProviderInput.Read(request), TrayJsonContext.Default.TrayRequest);
+        // Not disposed: that would fail if espanso closed the connection.
+        var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
+        var viewModel = new TrayViewModel(tray, action => action.Write(output));
+        RunApp(() => new TrayWindow(viewModel, cursor));
+        viewModel.FinalAction?.Write(output);
     }
 
     private static void WriteAnswer<T>(T answer, JsonTypeInfo<T> type)

@@ -21,6 +21,7 @@ public enum ProviderKind
     Troubleshoot,
     Welcome,
     Wizard,
+    Tray,
 }
 
 public sealed record ProviderRequest(ProviderKind Kind)
