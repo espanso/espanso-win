@@ -21,16 +21,92 @@
             <StackPanel Padding="24,8,24,16" Spacing="12">
                 <TextBlock
                     x:Name="Heading"
+                    HorizontalAlignment="Center"
                     AutomationProperties.HeadingLevel="Level1"
-                    Style="{ThemeResource SubtitleTextBlockStyle}"
+                    Style="{ThemeResource TitleTextBlockStyle}"
+                    TextAlignment="Center"
                     TextWrapping="Wrap" />
-                <TextBlock Text="Its icon is in the system tray, next to the clock. Windows may hide it behind the arrow." TextWrapping="Wrap" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Text="You should see its icon next to the clock. If not, click the arrow: Windows may hide it there."
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+
+                <!-- The corner of a Windows 11 screen. It is drawn, so that it follows the theme. -->
+                <Border
+                    Width="360"
+                    Height="140"
+                    AutomationProperties.AccessibilityView="Raw"
+                    Background="{ThemeResource LayerFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{ThemeResource OverlayCornerRadius}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="48" />
+                        </Grid.RowDefinitions>
+                        <Border
+                            Grid.Row="1"
+                            Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                            BorderThickness="0,1,0,0"
+                            CornerRadius="0,0,7,7" />
+                        <Canvas Grid.RowSpan="2">
+                            <FontIcon Canvas.Left="106" Canvas.Top="109" FontSize="12" Glyph="&#xE70E;" />
+                            <Viewbox Canvas.Left="148" Canvas.Top="105" Width="20" Height="20">
+                                <Path
+                                    Width="120"
+                                    Height="110"
+                                    Data="M68,12 H101 M86,12 L76,97 M56,97 H90 M11,19 C25,38 40,38 57,40 M11,19 C10,50 30,72 54,72 M96,50 C112,54 110,68 95,75"
+                                    Stroke="{ThemeResource TextFillColorPrimaryBrush}"
+                                    StrokeEndLineCap="Round"
+                                    StrokeLineJoin="Round"
+                                    StrokeStartLineCap="Round"
+                                    StrokeThickness="10" />
+                            </Viewbox>
+                            <FontIcon Canvas.Left="196" Canvas.Top="107" FontSize="16" Glyph="&#xE701;" />
+                            <FontIcon Canvas.Left="226" Canvas.Top="107" FontSize="16" Glyph="&#xE767;" />
+                            <TextBlock
+                                Canvas.Left="264"
+                                Canvas.Top="99"
+                                Width="80"
+                                FontSize="12"
+                                IsTextScaleFactorEnabled="False"
+                                Text="16:21&#x0a;27/06/2026"
+                                TextAlignment="Right" />
+
+                            <Ellipse
+                                Canvas.Left="140"
+                                Canvas.Top="97"
+                                Width="36"
+                                Height="36"
+                                Stroke="{ThemeResource AccentFillColorDefaultBrush}"
+                                StrokeThickness="2.5" />
+                            <Path
+                                Data="M222,24 C218,56 200,76 178,90 M181,76 L178,90 L192,91"
+                                Stroke="{ThemeResource AccentFillColorDefaultBrush}"
+                                StrokeEndLineCap="Round"
+                                StrokeLineJoin="Round"
+                                StrokeStartLineCap="Round"
+                                StrokeThickness="2.5" />
+                        </Canvas>
+                    </Grid>
+                </Border>
+
+                <TextBlock
+                    x:Name="TryLabel"
+                    Margin="0,4,0,-4"
+                    HorizontalAlignment="Center"
+                    Text="Type :espanso here to try it"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
                 <TextBox
                     x:Name="TryBox"
-                    Header="Type :espanso here to try it"
+                    AutomationProperties.LabeledBy="{x:Bind TryLabel}"
                     IsSpellCheckEnabled="False" />
                 <HyperlinkButton
-                    Margin="-12,0,0,0"
+                    HorizontalAlignment="Center"
                     Content="Read the documentation"
                     NavigateUri="https://espanso.org/docs/get-started/" />
             </StackPanel>

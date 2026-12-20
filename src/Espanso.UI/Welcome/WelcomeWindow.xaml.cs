@@ -9,13 +9,13 @@ namespace Espanso.UI.Welcome;
 public sealed partial class WelcomeWindow : Window
 {
     private const int WidthInDips = 460;
-    private const int InitialHeightInDips = 340;
+    private const int InitialHeightInDips = 500;
 
     public WelcomeWindow(WelcomeRequest request)
     {
         InitializeComponent();
 
-        Heading.Text = request.IsAlreadyRunning ? "espanso is already running" : "espanso is running";
+        Heading.Text = request.IsAlreadyRunning ? "Espanso is already running!" : "Espanso is running!";
         PopupWindow.SetupRegular(this, AppTitleBar);
         PopupWindow.ResizeAndCenter(this, WidthInDips, InitialHeightInDips);
     }

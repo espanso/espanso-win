@@ -16,10 +16,17 @@
         </Grid.RowDefinitions>
 
         <Grid x:Name="DragArea" Height="32" Padding="16,0">
-            <TextBlock
-                VerticalAlignment="Center"
-                Style="{ThemeResource CaptionTextBlockStyle}"
-                Text="{x:Bind ViewModel.Title}" />
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <Image
+                    Width="16"
+                    Height="16"
+                    AutomationProperties.AccessibilityView="Raw"
+                    Source="ms-appx:///Assets/logo.png" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Style="{ThemeResource CaptionTextBlockStyle}"
+                    Text="{x:Bind ViewModel.Title}" />
+            </StackPanel>
         </Grid>
 
         <ScrollViewer Grid.Row="1">

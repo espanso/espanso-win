@@ -6,13 +6,13 @@ public sealed class TroubleshootViewModel(
     private bool _dontShowAgain;
 
     public string Heading { get; } = request.IsFatalError
-        ? "espanso can't load its configuration"
+        ? "Espanso can't load its configuration"
         : "Some of your configuration has problems";
 
     // espanso closes the window when the configuration changes.
     public string Description { get; } = request.IsFatalError
         ? "It won't work until you fix this. This window closes when you save the changes."
-        : "espanso works, but it may ignore some of your matches or settings. This window closes when you save the changes.";
+        : "Espanso works, but it may ignore some of your matches or settings. This window closes when you save the changes.";
 
     /// <summary>A list, and not an interface, because NativeAOT has to know the type.</summary>
     public List<TroubleshootGroup> Groups { get; } = [.. request.ErrorSets.Select(set => new TroubleshootGroup(set))];
