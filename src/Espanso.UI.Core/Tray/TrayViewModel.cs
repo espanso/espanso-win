@@ -4,7 +4,9 @@ namespace Espanso.UI.Core.Tray;
 
 /// <param name="request">The state of espanso.</param>
 /// <param name="send">Sends an action while the flyout is open.</param>
-public sealed partial class TrayViewModel(TrayRequest request, Action<TrayAction> send) : ObservableObject
+/// <param name="updateVersion">Version of the update to offer, or null.</param>
+public sealed partial class TrayViewModel(
+    TrayRequest request, Action<TrayAction> send, string? updateVersion = null) : ObservableObject
 {
     private bool _isEnabled = request.Enabled;
 
@@ -20,6 +22,10 @@ public sealed partial class TrayViewModel(TrayRequest request, Action<TrayAction
     public string Version { get; } = request.Version.Length > 0 ? $"Version {request.Version}" : "";
 
     public bool HasVersion => Version.Length > 0;
+
+    public bool HasUpdate { get; } = updateVersion is not null;
+
+    public string UpdateText { get; } = $"Update to {updateVersion}";
 
     /// <summary>Changing it doesn't close the flyout.</summary>
     public bool IsEnabled

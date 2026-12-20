@@ -149,6 +149,38 @@
                     </toolkit:SettingsExpander.ItemTemplate>
                 </toolkit:SettingsExpander>
             </StackPanel>
+
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level2"
+                Style="{ThemeResource BodyStrongTextBlockStyle}"
+                Text="Updates" />
+            <InfoBar
+                IsClosable="False"
+                IsOpen="{x:Bind Updates.HasError, Mode=OneWay}"
+                Message="{x:Bind Updates.Error, Mode=OneWay}"
+                Severity="Error" />
+            <toolkit:SettingsCard
+                Description="Once a day, when you open this window or the menu of the tray icon. Updates are installed only if you ask."
+                Header="Check for updates">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE895;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <ToggleSwitch
+                    MinWidth="0"
+                    AutomationProperties.Name="Check for updates"
+                    IsOn="{x:Bind Updates.IsEnabled, Mode=TwoWay}"
+                    OffContent=""
+                    OnContent="" />
+            </toolkit:SettingsCard>
+            <toolkit:SettingsCard Description="{x:Bind Updates.Status, Mode=OneWay}" Header="Check now">
+                <toolkit:SettingsCard.HeaderIcon>
+                    <FontIcon Glyph="&#xE896;" />
+                </toolkit:SettingsCard.HeaderIcon>
+                <Button
+                    Click="OnCheckUpdatesClick"
+                    Content="Check"
+                    IsEnabled="{x:Bind Updates.IsIdle, Mode=OneWay}" />
+            </toolkit:SettingsCard>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

@@ -8,13 +8,16 @@ namespace Espanso.UI.Management;
 
 public sealed partial class SettingsPage : UserControl
 {
-    public SettingsPage(SettingsViewModel viewModel)
+    public SettingsPage(SettingsViewModel viewModel, UpdatesViewModel updates)
     {
         ViewModel = viewModel;
+        Updates = updates;
         InitializeComponent();
     }
 
     public SettingsViewModel ViewModel { get; }
+
+    public UpdatesViewModel Updates { get; }
 
     private void OnTextKeyDown(object sender, KeyRoutedEventArgs e)
     {
@@ -25,6 +28,8 @@ public sealed partial class SettingsPage : UserControl
             e.Handled = true;
         }
     }
+
+    private async void OnCheckUpdatesClick(object sender, RoutedEventArgs e) => await Updates.CheckAsync();
 
     private void OnOpenFileClick(object sender, RoutedEventArgs e) => Shell.Open(ViewModel.FilePath);
 }

@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Espanso.UI.Core.Backend;
+using Espanso.UI.Core.Updates;
 
 namespace Espanso.UI.Core.Management;
 
@@ -9,7 +10,8 @@ public sealed partial class MainViewModel(
     MatchesViewModel matches,
     PackagesViewModel packages,
     DiagnosticsViewModel diagnostics,
-    SettingsViewModel settings) : ObservableObject
+    SettingsViewModel settings,
+    UpdatesViewModel updates) : ObservableObject
 {
     public MatchesViewModel Matches { get; } = matches;
 
@@ -18,6 +20,8 @@ public sealed partial class MainViewModel(
     public DiagnosticsViewModel Diagnostics { get; } = diagnostics;
 
     public SettingsViewModel Settings { get; } = settings;
+
+    public UpdatesViewModel Updates { get; } = updates;
 
     /// <summary>Null until the first check.</summary>
     [ObservableProperty]
@@ -39,8 +43,10 @@ public sealed partial class MainViewModel(
     /// <param name="uiFolder">Folder of the executable of the UI.</param>
     /// <param name="uiVersion">Version of the UI.</param>
     /// <param name="bundledEspanso">Version of the espanso that the installer of this UI includes.</param>
+    /// <param name="createUpdater">Creates the updater, which saves its state in the folders of that espanso.</param>
     /// <param name="paths">The folders of that espanso.</param>
-    public static MainViewModel Create(string uiFolder, string uiVersion, string bundledEspanso, out EspansoPaths paths)
+    public static MainViewModel Create(
+        string uiFolder, string uiVersion, string bundledEspanso, Func<EspansoPaths, IUpdater> createUpdater, out EspansoPaths paths)
     {
         var executable = EspansoCli.FindExecutable(uiFolder, Environment.GetEnvironmentVariable("PATH"));
         paths = EspansoPaths.Find(Path.GetDirectoryName(executable) ?? uiFolder);
@@ -58,6 +64,7 @@ public sealed partial class MainViewModel(
                 uiVersion,
                 bundledEspanso,
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
-            new SettingsViewModel(new ConfigStore(paths)));
+            new SettingsViewModel(new ConfigStore(paths)),
+            new UpdatesViewModel(createUpdater(paths)));
     }
 }

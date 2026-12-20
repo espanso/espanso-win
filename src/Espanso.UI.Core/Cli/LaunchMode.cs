@@ -9,6 +9,9 @@ public abstract record LaunchMode
     /// <summary>Started by espanso core in place of modulo, to show a single window.</summary>
     public sealed record Provider(ProviderRequest Request) : LaunchMode;
 
+    /// <summary>Started by the flyout of the tray, to check for updates without a window.</summary>
+    public sealed record CheckUpdates : LaunchMode;
+
     /// <summary>The arguments could not be understood.</summary>
     public sealed record Invalid(string Error) : LaunchMode;
 }
