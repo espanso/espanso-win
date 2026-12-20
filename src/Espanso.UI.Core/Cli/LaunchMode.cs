@@ -35,7 +35,4 @@ public sealed record ProviderRequest(ProviderKind Kind)
 
     /// <summary>Window title. Only used by <see cref="ProviderKind.TextView"/>.</summary>
     public string? Title { get; init; }
-
-    /// <summary>Only used by <see cref="ProviderKind.Welcome"/>.</summary>
-    public bool AlreadyRunning { get; init; }
 }

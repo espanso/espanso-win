@@ -14,6 +14,8 @@ public class CommandLineTests
     [Theory]
     [InlineData("search", ProviderKind.Search)]
     [InlineData("form", ProviderKind.Form)]
+    [InlineData("troubleshoot", ProviderKind.Troubleshoot)]
+    [InlineData("welcome", ProviderKind.Welcome)]
     public void Parses_json_providers(string subcommand, ProviderKind kind)
     {
         Assert.Equal(
@@ -31,16 +33,6 @@ public class CommandLineTests
             ParseProvider("textview", "--title", title, "-i", input));
     }
 
-    [Fact]
-    public void Parses_providers_without_input()
-    {
-        Assert.Equal(new ProviderRequest(ProviderKind.Troubleshoot), ParseProvider("troubleshoot"));
-        Assert.Equal(new ProviderRequest(ProviderKind.Welcome), ParseProvider("welcome"));
-        Assert.Equal(
-            new ProviderRequest(ProviderKind.Welcome) { AlreadyRunning = true },
-            ParseProvider("welcome", "--already-running"));
-    }
-
     [Theory]
     [InlineData("unknown subcommand 'nope'", "nope")]
     [InlineData("unknown subcommand '-j'", "-j")]
@@ -49,6 +41,7 @@ public class CommandLineTests
     [InlineData("missing value for '-i'", "search", "-j", "-i")]
     [InlineData("missing value for '--title'", "textview", "--title")]
     [InlineData("'form' requires '-i <file|->'", "form", "-j")]
+    [InlineData("'welcome' requires '-i <file|->'", "welcome")]
     [InlineData("'textview' requires '--title <title>'", "textview", "-i", "-")]
     public void Rejects_invalid_arguments(string error, params string[] args)
     {

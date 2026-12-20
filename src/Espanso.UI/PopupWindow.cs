@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Windows.Graphics;
 using WinRT.Interop;
 
@@ -28,7 +29,22 @@ internal static partial class PopupWindow
         presenter.IsMinimizable = false;
         window.AppWindow.SetPresenter(presenter);
         window.AppWindow.IsShownInSwitchers = hasTitleBar;
+        MoveToCurrentDisplay(window);
+    }
 
+    /// <summary>
+    /// Sets up a window that can stay open while the user works in other apps: it can be resized,
+    /// and isn't always on top.
+    /// </summary>
+    public static void SetupRegular(Window window, TitleBar titleBar)
+    {
+        window.ExtendsContentIntoTitleBar = true;
+        window.SetTitleBar(titleBar);
+        MoveToCurrentDisplay(window);
+    }
+
+    private static void MoveToCurrentDisplay(Window window)
+    {
         var display = DisplayArea.GetFromWindowId(
             Win32Interop.GetWindowIdFromWindow(GetForegroundWindow()), DisplayAreaFallback.Primary);
         window.AppWindow.Move(new PointInt32(display.WorkArea.X, display.WorkArea.Y));
