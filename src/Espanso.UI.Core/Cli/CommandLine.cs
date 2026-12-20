@@ -6,11 +6,19 @@ namespace Espanso.UI.Core.Cli;
 /// </summary>
 public static class CommandLine
 {
+    /// <summary>Not from espanso: the UI starts itself with it.</summary>
+    public const string CheckUpdates = "check-updates";
+
     public static LaunchMode Parse(IReadOnlyList<string> args)
     {
         if (args.Count == 0)
         {
             return new LaunchMode.App();
+        }
+
+        if (args is [CheckUpdates])
+        {
+            return new LaunchMode.CheckUpdates();
         }
 
         ProviderKind? kind = args[0] switch

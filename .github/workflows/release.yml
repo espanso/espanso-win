@@ -45,6 +45,10 @@ jobs:
 
           $commit = $versions.BundledEspansoCommit
           $notes = "Includes espanso $($versions.BundledEspansoVersion) ([$($commit.Substring(0, 8))](https://github.com/espanso/espanso/commit/$commit))."
-          if ($env:IS_SIGNED -ne 'true') { $notes += "`n`nThese installers are not signed, so Windows shows a warning." }
+          if ($env:IS_SIGNED -ne 'true') {
+            $notes += "`n`nThese installers are not signed, so Windows shows a warning."
+            # The updater only installs signed ones, and it knows them by their name.
+            Get-ChildItem artifacts/release/*.exe | Rename-Item -NewName { "$($_.BaseName)-unsigned.exe" }
+          }
           gh release create $env:GITHUB_REF_NAME (Get-ChildItem artifacts/release/*.exe) --draft --verify-tag --generate-notes --notes $notes
           if ($LASTEXITCODE -ne 0) { throw 'could not create the release' }

@@ -7,12 +7,15 @@ namespace Espanso.UI;
 /// <summary>Things that the windows ask Windows to do.</summary>
 internal static class Shell
 {
-    /// <summary>Opens a file, a folder or a URL in its app.</summary>
-    public static void Open(string path)
+    /// <summary>
+    /// Opens a file, a folder or a URL in its app. A program doesn't inherit our stdout, which espanso
+    /// reads until everyone closes it.
+    /// </summary>
+    public static void Open(string path, string arguments = "")
     {
         try
         {
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
+            Process.Start(new ProcessStartInfo(path, arguments) { UseShellExecute = true })?.Dispose();
         }
         catch (Win32Exception e)
         {

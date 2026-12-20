@@ -36,9 +36,9 @@ function Assert([bool]$Condition, [string]$Message) {
     "ok: $Message"
 }
 
-function Invoke-Setup([string]$Path, [string]$Name) {
+function Invoke-Setup([string]$Path, [string]$Name, [string[]]$Arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')) {
     $log = Join-Path $output "$Name.log"
-    $process = Start-Process $Path '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -PassThru
+    $process = Start-Process $Path ($Arguments + "/LOG=`"$log`"") -PassThru
     if (-not $process.WaitForExit(300000)) { $process.Kill(); throw "${Name}: did not end. See $log" }
     if ($process.ExitCode -ne 0) { throw "${Name}: exited with $($process.ExitCode). $(Get-Content $log -Raw)" }
 }
@@ -114,7 +114,9 @@ Assert ($path.Kind -eq 'ExpandString' -and $path.Entries -contains $other) 'the 
 Assert (@($path.Entries | Where-Object { $_ -eq $app }).Count -eq 1) 'espanso is in the PATH'
 
 $ids = (Get-Espanso).Id
-Invoke-Setup $installer 'update'
+# Like the updater of the UI does.
+Invoke-Setup $installer 'update' '/SILENT', '/NORESTART', '/OPENUI=1'
+Wait-Until { Get-Process espanso-ui -ErrorAction Ignore | Where-Object MainWindowHandle -ne 0 } 'the UI is open after an update'
 Wait-Until { Test-IsRunning } 'espanso is running after an update'
 Assert (-not (Get-Espanso | Where-Object Id -in $ids)) 'the old processes ended'
 Assert (@((Get-UserPath).Entries | Where-Object { $_ -eq $app }).Count -eq 1) 'espanso is only once in the PATH'

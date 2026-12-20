@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using Espanso.UI.Core.Backend;
 using Espanso.UI.Core.Cli;
 using Espanso.UI.Core.Form;
 using Espanso.UI.Core.Management;
@@ -9,6 +10,7 @@ using Espanso.UI.Core.Providers;
 using Espanso.UI.Core.Search;
 using Espanso.UI.Core.Tray;
 using Espanso.UI.Core.Troubleshoot;
+using Espanso.UI.Core.Updates;
 using Espanso.UI.Core.Welcome;
 using Espanso.UI.Core.Wizard;
 using Espanso.UI.Form;
@@ -45,6 +47,18 @@ public static class Program
                     return ExitCodes.Failure;
                 }
 
+            case LaunchMode.CheckUpdates:
+                try
+                {
+                    AppUpdates.CreateUpdater(EspansoPaths.Find(AppContext.BaseDirectory)).CheckAsync().GetAwaiter().GetResult();
+                    return ExitCodes.Success;
+                }
+                catch (BackendException e)
+                {
+                    StandardError.WriteLine($"espanso-ui: {e.Message}");
+                    return ExitCodes.Failure;
+                }
+
             case LaunchMode.Invalid invalid:
                 StandardError.WriteLine($"espanso-ui: {invalid.Error}");
                 return ExitCodes.InvalidArguments;
@@ -56,7 +70,7 @@ public static class Program
 
     private static void RunManagement()
     {
-        var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+        var version = AppUpdates.InformationalVersion;
         if (version.Split('+') is [var number, { Length: > 8 } commit])
         {
             version = $"{number}+{commit[..8]}"; // It has 64 characters.
@@ -64,7 +78,7 @@ public static class Program
 
         var bundledEspanso = typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
             .First(metadata => metadata.Key == "BundledEspanso").Value!;
-        var viewModel = MainViewModel.Create(AppContext.BaseDirectory, version, bundledEspanso, out var paths);
+        var viewModel = MainViewModel.Create(AppContext.BaseDirectory, version, bundledEspanso, AppUpdates.CreateUpdater, out var paths);
         RunApp(() => new MainWindow(viewModel, paths.Config));
     }
 
@@ -159,7 +173,15 @@ public static class Program
         var tray = ProviderInput.Parse(ProviderInput.Read(request), TrayJsonContext.Default.TrayRequest);
         // Not disposed: that would fail if espanso closed the connection.
         var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
-        var viewModel = new TrayViewModel(tray, action => action.Write(output));
+        var updater = AppUpdates.CreateUpdater(EspansoPaths.Find(AppContext.BaseDirectory));
+        var update = updater.State.IsEnabled ? updater.Available : null;
+        if (updater.IsCheckDue)
+        {
+            // In another process, because this one ends when the flyout is closed. The next flyout shows the result.
+            _ = Task.Run(() => Shell.Open(Environment.ProcessPath!, CommandLine.CheckUpdates));
+        }
+
+        var viewModel = new TrayViewModel(tray, action => action.Write(output), update?.Version);
         RunApp(() => new TrayWindow(viewModel, cursor));
         viewModel.FinalAction?.Write(output);
     }

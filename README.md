@@ -110,6 +110,18 @@ and the format stay. If the rest of the file would change, nothing is saved, and
 reads the YAML files and joins both. The package list and the status don't come from espanso's commands,
 because those write to its log each time.
 
+### Updates
+
+Once a day, when the user opens the management window or the flyout, the UI looks for a newer release in this
+repository. `espanso-ui.exe check-updates` does it for the flyout, without a window. The user decides when to
+install it, and can turn off the checks in the settings.
+
+Only a copy that was installed can update itself, and only with a signed installer: it checks the SHA-256 that
+GitHub has, and that the signature is from the publisher of espanso. For the rest, like the releases that aren't
+signed, whose files end in `-unsigned.exe`, it opens the page of the release.
+
+The state is in `espanso-ui-updates.json`, in the runtime folder of espanso.
+
 ### Startup time
 
 espanso starts one process per window, so the time it takes to open matters. NativeAOT halves it, and

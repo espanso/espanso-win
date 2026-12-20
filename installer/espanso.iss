@@ -48,6 +48,8 @@ Name: "{autoprograms}\Espanso Settings"; Filename: "{app}\espanso-ui.exe"
 Filename: "{app}\{#AppExe}"; Parameters: "service register"; Flags: runhidden; Check: IsAutoStartBroken
 Filename: "{app}\{#AppExe}"; Parameters: "launcher"; Description: "{cm:LaunchProgram,Espanso}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\{#AppExe}"; Parameters: "launcher"; Flags: nowait skipifnotsilent; Check: WasRunning
+; The updater of the UI closes it, and asks to open it again.
+Filename: "{app}\espanso-ui.exe"; Flags: nowait skipifnotsilent; Check: HasToOpenUi
 
 [Code]
 const
@@ -60,6 +62,11 @@ var
 function WasRunning: Boolean;
 begin
   Result := EspansoWasRunning;
+end;
+
+function HasToOpenUi: Boolean;
+begin
+  Result := ExpandConstant('{param:OPENUI|0}') = '1';
 end;
 
 function IsSameDir(A, B: String): Boolean;

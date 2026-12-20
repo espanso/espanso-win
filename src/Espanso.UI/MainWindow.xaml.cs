@@ -38,6 +38,7 @@ public sealed partial class MainWindow : Window
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
         PopupWindow.ResizeAndCenter(this, WidthInDips, HeightInDips);
         _statusTimer.Tick += async (_, _) => await ViewModel.UpdateStatusAsync();
+        ViewModel.Updates.CloseRequested += (_, _) => Close();
         Closed += OnClosed;
     }
 
@@ -56,7 +57,7 @@ public sealed partial class MainWindow : Window
                 _configFolder, () => DispatcherQueue.TryEnqueue(async () => await ViewModel.LoadConfigAsync()), WatcherDelay);
         }
 
-        await Task.WhenAll(ViewModel.UpdateStatusAsync(), ViewModel.LoadConfigAsync());
+        await Task.WhenAll(ViewModel.UpdateStatusAsync(), ViewModel.LoadConfigAsync(), ViewModel.Updates.CheckIfDueAsync());
     }
 
     /// <summary>Puts the status just before the buttons of the window.</summary>
@@ -69,6 +70,10 @@ public sealed partial class MainWindow : Window
         _watcher?.Dispose();
     }
 
+    private async void OnUpdateClick(object sender, RoutedEventArgs e) => await ViewModel.Updates.InstallAsync();
+
+    private void OnOpenReleaseClick(object sender, RoutedEventArgs e) => Shell.Open(ViewModel.Updates.Available!.PageUrl);
+
     private void OnPaneToggleRequested(TitleBar sender, object args) =>
         Navigation.IsPaneOpen = !Navigation.IsPaneOpen;
 
@@ -78,7 +83,7 @@ public sealed partial class MainWindow : Window
         Navigation.Content =
             item == PackagesItem ? _packages ??= new PackagesPage(ViewModel.Packages)
             : item == DiagnosticsItem ? _diagnostics ??= new DiagnosticsPage(ViewModel.Diagnostics)
-            : item == SettingsItem ? _settings ??= new SettingsPage(ViewModel.Settings)
+            : item == SettingsItem ? _settings ??= new SettingsPage(ViewModel.Settings, ViewModel.Updates)
             : _matches ??= new MatchesPage(ViewModel.Matches);
     }
 }

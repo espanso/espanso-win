@@ -10,6 +10,13 @@ public class CommandLineTests
         Assert.IsType<LaunchMode.App>(CommandLine.Parse([]));
     }
 
+    [Fact]
+    public void Parses_the_check_for_updates()
+    {
+        Assert.IsType<LaunchMode.CheckUpdates>(CommandLine.Parse(["check-updates"]));
+        Assert.IsType<LaunchMode.Invalid>(CommandLine.Parse(["check-updates", "-j"]));
+    }
+
     // The exact arguments core passes today (espanso/src/gui/modulo/*.rs).
     [Theory]
     [InlineData("search", ProviderKind.Search)]
