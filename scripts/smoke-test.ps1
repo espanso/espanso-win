@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
 Checks the built espanso-ui.exe from the outside: bad arguments fail with an
-error on stderr, no arguments opens the main window, and search and form answer on stdout.
+error on stderr, no arguments opens the main window, search and form answer on stdout,
+and the other windows open and close without writing anything.
 #>
 param(
     [string]$Configuration = 'Debug',
@@ -28,7 +29,7 @@ function Start-Ui([string[]]$Arguments, [string]$Stdin = '') {
 }
 
 # Waits for the window, closes it, and checks that the process ends well.
-function Close-Ui([string]$Name, [System.Diagnostics.Process]$Process) {
+function Close-Ui([string]$Name, [System.Diagnostics.Process]$Process, [string]$Title = 'espanso') {
     try {
         $deadline = (Get-Date).AddSeconds(60)
         do {
@@ -38,7 +39,7 @@ function Close-Ui([string]$Name, [System.Diagnostics.Process]$Process) {
                 throw "${Name}: exited with $($Process.ExitCode): $($Process.StandardError.ReadToEnd())"
             }
             if ((Get-Date) -gt $deadline) { throw "${Name}: no window appeared" }
-        } until ($Process.MainWindowHandle -ne 0 -and $Process.MainWindowTitle -eq 'espanso')
+        } until ($Process.MainWindowHandle -ne 0 -and $Process.MainWindowTitle -eq $Title)
 
         $null = $Process.CloseMainWindow()
         if (-not $Process.WaitForExit(30000)) { throw "${Name}: did not exit after closing the window" }
@@ -71,6 +72,21 @@ Close-Ui 'form' $process
 $stdout = $process.StandardOutput.ReadToEnd()
 if ($stdout -ne '{}') { throw "form: unexpected answer '$stdout'" }
 "ok: closing the form answers $stdout"
+
+$json = @('-j', '-i', '-')
+$windows = @(
+    @{ Name = 'textview'; Arguments = 'textview', '--title', 'Some text', '-i', '-'; Stdin = "one`ntwo"; Title = 'Some text' }
+    @{ Name = 'troubleshoot'; Arguments = @('troubleshoot') + $json; Title = 'espanso'
+        Stdin = '{"is_fatal_error": false, "error_sets": [{"file": "base.yml", "errors": [{"level": "warning", "message": "odd"}]}]}' }
+    @{ Name = 'welcome'; Arguments = @('welcome') + $json; Stdin = '{"is_already_running": true}'; Title = 'espanso' }
+)
+foreach ($window in $windows) {
+    $process = Start-Ui $window.Arguments $window.Stdin
+    Close-Ui $window.Name $process $window.Title
+    $output = $process.StandardOutput.ReadToEnd() + $process.StandardError.ReadToEnd()
+    if ($output) { throw "$($window.Name): unexpected output '$output'" }
+    "ok: $($window.Name) opens, and exits with 0 when it is closed"
+}
 
 $process = Start-Ui $search 'not json'
 if (-not $process.WaitForExit(30000)) { $process.Kill(); throw 'invalid request: did not exit' }

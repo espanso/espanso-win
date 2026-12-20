@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Espanso.UI.Welcome.WelcomeWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="espanso">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="Root" Loaded="OnLoaded" PreviewKeyDown="OnPreviewKeyDown">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TitleBar x:Name="AppTitleBar" Title="espanso" />
+
+        <ScrollViewer Grid.Row="1">
+            <StackPanel Padding="24,8,24,16" Spacing="12">
+                <TextBlock
+                    x:Name="Heading"
+                    AutomationProperties.HeadingLevel="Level1"
+                    Style="{ThemeResource SubtitleTextBlockStyle}"
+                    TextWrapping="Wrap" />
+                <TextBlock Text="Its icon is in the system tray, next to the clock. Windows may hide it behind the arrow." TextWrapping="Wrap" />
+                <TextBox
+                    x:Name="TryBox"
+                    Header="Type :espanso here to try it"
+                    IsSpellCheckEnabled="False" />
+                <HyperlinkButton
+                    Margin="-12,0,0,0"
+                    Content="Read the documentation"
+                    NavigateUri="https://espanso.org/docs/get-started/" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Button
+            Grid.Row="2"
+            Margin="24,12"
+            HorizontalAlignment="Right"
+            Click="OnCloseClick"
+            Content="Got it"
+            Style="{ThemeResource AccentButtonStyle}" />
+    </Grid>
+</Window>

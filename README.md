@@ -7,8 +7,17 @@ It is a single executable, `espanso-ui.exe`, with two modes:
 - **App mode** (no arguments): opens the management window.
 - **Provider mode** (`espanso-ui.exe <search|form|textview|troubleshoot|welcome> ...`): a short-lived
   process that an espanso built without modulo starts to show a single window, following its
-  [UI protocol](https://github.com/espanso/espanso/blob/dev/docs/src/ch04-05-ui-protocol.md). Only
-  `search` and `form` are implemented so far.
+  [UI protocol](https://github.com/espanso/espanso/blob/dev/docs/src/ch04-05-ui-protocol.md).
+
+## Screenshots
+
+| Welcome | Text view |
+| --- | --- |
+| ![Welcome window, with a box to try espanso](docs/images/welcome.png) | ![Text view with a log and two selected lines](docs/images/textview.png) |
+
+| Configuration problems | Configuration that can't be loaded |
+| --- | --- |
+| ![Troubleshoot window with an error and a warning in a file](docs/images/troubleshoot.png) | ![Troubleshoot window with a missing default.yml](docs/images/troubleshoot-fatal.png) |
 
 ## Development
 

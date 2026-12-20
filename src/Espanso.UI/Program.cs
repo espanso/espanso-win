@@ -4,9 +4,14 @@ using Espanso.UI.Core.Cli;
 using Espanso.UI.Core.Form;
 using Espanso.UI.Core.Providers;
 using Espanso.UI.Core.Search;
+using Espanso.UI.Core.Troubleshoot;
+using Espanso.UI.Core.Welcome;
 using Espanso.UI.Form;
 using Espanso.UI.Search;
+using Espanso.UI.TextView;
+using Espanso.UI.Troubleshoot;
 using Espanso.UI.ViewModels;
+using Espanso.UI.Welcome;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
@@ -26,7 +31,7 @@ public static class Program
             case LaunchMode.Provider provider:
                 try
                 {
-                    return RunProvider(provider.Request, args[0]);
+                    return RunProvider(provider.Request);
                 }
                 catch (ProviderException e)
                 {
@@ -43,7 +48,7 @@ public static class Program
         }
     }
 
-    private static int RunProvider(ProviderRequest request, string subcommand)
+    private static int RunProvider(ProviderRequest request)
     {
         switch (request.Kind)
         {
@@ -55,9 +60,22 @@ public static class Program
                 RunForm(request);
                 return ExitCodes.Success;
 
+            case ProviderKind.TextView:
+                var text = ProviderInput.Read(request);
+                RunApp(() => new TextViewWindow(request.Title!, text));
+                return ExitCodes.Success;
+
+            case ProviderKind.Troubleshoot:
+                RunTroubleshoot(request);
+                return ExitCodes.Success;
+
+            case ProviderKind.Welcome:
+                var welcome = ProviderInput.Parse(ProviderInput.Read(request), WelcomeJsonContext.Default.WelcomeRequest);
+                RunApp(() => new WelcomeWindow(welcome));
+                return ExitCodes.Success;
+
             default:
-                StandardError.WriteLine($"espanso-ui: '{subcommand}' is not implemented yet");
-                return ExitCodes.Failure;
+                throw new InvalidOperationException("unhandled provider");
         }
     }
 
@@ -75,6 +93,20 @@ public static class Program
         var viewModel = new FormViewModel(form);
         RunApp(() => new FormWindow(viewModel));
         WriteAnswer(viewModel.Answer, FormJsonContext.Default.DictionaryStringString);
+    }
+
+    private static void RunTroubleshoot(ProviderRequest request)
+    {
+        var troubleshoot = ProviderInput.Parse(
+            ProviderInput.Read(request), TroubleshootJsonContext.Default.TroubleshootRequest);
+        var viewModel = new TroubleshootViewModel(troubleshoot, ConfigFolder.Find(), answer =>
+        {
+            // espanso reads the answers line by line, while the window is open.
+            WriteAnswer(answer, TroubleshootJsonContext.Default.TroubleshootAnswer);
+            Console.Out.Write('\n');
+            Console.Out.Flush();
+        });
+        RunApp(() => new TroubleshootWindow(viewModel));
     }
 
     private static void WriteAnswer<T>(T answer, JsonTypeInfo<T> type)

@@ -53,17 +53,12 @@ public static class CommandLine
                 case "--title" when kind == ProviderKind.TextView:
                     return new LaunchMode.Invalid($"missing value for '{args[i]}'");
 
-                case "--already-running" when kind == ProviderKind.Welcome:
-                    request = request with { AlreadyRunning = true };
-                    break;
-
                 default:
                     return new LaunchMode.Invalid($"unexpected argument '{args[i]}' for '{args[0]}'");
             }
         }
 
-        var needsInput = kind is ProviderKind.Search or ProviderKind.Form or ProviderKind.TextView;
-        if (needsInput && request.Input is null)
+        if (request.Input is null)
         {
             return new LaunchMode.Invalid($"'{args[0]}' requires '-i <file|->'");
         }
