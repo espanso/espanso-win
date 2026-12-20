@@ -1,6 +1,15 @@
 name: Installer
 
+# Called by the release. In pull requests, only if they change the installer or the pinned espanso.
 on:
+  pull_request:
+    paths:
+      - installer/**
+      - scripts/build-espanso.ps1
+      - scripts/build-installer.ps1
+      - scripts/installer-test.ps1
+      - .github/workflows/installer.yml
+      - Directory.Build.props
   workflow_call:
     inputs:
       sign:
@@ -10,6 +19,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   installer:
