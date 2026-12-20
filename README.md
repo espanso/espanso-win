@@ -19,9 +19,9 @@ It is a single executable, `espanso-ui.exe`, with two modes:
 | --- | --- |
 | ![First page of the wizard](docs/images/wizard.png) | ![Wizard page to start espanso with Windows](docs/images/wizard-auto-start.png) |
 
-| Welcome | Text view |
-| --- | --- |
-| ![Welcome window, with a box to try espanso](docs/images/welcome.png) | ![Text view with a log and two selected lines](docs/images/textview.png) |
+| Search | Welcome | Text view |
+| --- | --- | --- |
+| ![Search window with the triggers, the matches and their files](docs/images/search.png) | ![Welcome window, with a box to try espanso](docs/images/welcome.png) | ![Text view with a log and two selected lines](docs/images/textview.png) |
 
 | Configuration problems | Configuration that can't be loaded |
 | --- | --- |
