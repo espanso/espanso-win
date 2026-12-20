@@ -1,8 +1,10 @@
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 using Espanso.UI.Core.Cli;
 using Espanso.UI.Core.Form;
+using Espanso.UI.Core.Management;
 using Espanso.UI.Core.Providers;
 using Espanso.UI.Core.Search;
 using Espanso.UI.Core.Troubleshoot;
@@ -12,7 +14,6 @@ using Espanso.UI.Form;
 using Espanso.UI.Search;
 using Espanso.UI.TextView;
 using Espanso.UI.Troubleshoot;
-using Espanso.UI.ViewModels;
 using Espanso.UI.Welcome;
 using Espanso.UI.Wizard;
 using Microsoft.UI.Dispatching;
@@ -28,7 +29,7 @@ public static class Program
         switch (CommandLine.Parse(args))
         {
             case LaunchMode.App:
-                RunApp(() => new MainWindow(new MainViewModel()));
+                RunManagement();
                 return ExitCodes.Success;
 
             case LaunchMode.Provider provider:
@@ -49,6 +50,18 @@ public static class Program
             default:
                 throw new InvalidOperationException("unhandled launch mode");
         }
+    }
+
+    private static void RunManagement()
+    {
+        var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+        if (version.Split('+') is [var number, { Length: > 8 } commit])
+        {
+            version = $"{number}+{commit[..8]}"; // It has 64 characters.
+        }
+
+        var viewModel = MainViewModel.Create(AppContext.BaseDirectory, version, out var paths);
+        RunApp(() => new MainWindow(viewModel, paths.Config));
     }
 
     private static int RunProvider(ProviderRequest request)

@@ -2,20 +2,9 @@ namespace Espanso.UI.Core.Backend.Mocks;
 
 public sealed class MockDaemonClient : IDaemonClient
 {
-    private DaemonStatus _status = new(IsRunning: true, IsEnabled: true);
+    public bool IsRunning { get; set; } = true;
 
-    public Task<DaemonStatus> GetStatusAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(_status);
+    public Task<bool> IsRunningAsync(CancellationToken cancellationToken = default) => Task.FromResult(IsRunning);
 
-    public Task SetEnabledAsync(bool enabled, CancellationToken cancellationToken = default)
-    {
-        _status = _status with { IsEnabled = enabled };
-        return Task.CompletedTask;
-    }
-
-    public Task RestartAsync(CancellationToken cancellationToken = default)
-    {
-        _status = new DaemonStatus(IsRunning: true, IsEnabled: true);
-        return Task.CompletedTask;
-    }
+    public Task<string> GetVersionAsync(CancellationToken cancellationToken = default) => Task.FromResult("2.4.1");
 }

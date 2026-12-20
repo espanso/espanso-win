@@ -3,7 +3,6 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Windows.ApplicationModel.DataTransfer;
 using Windows.System;
 using CoreVirtualKeyStates = Windows.UI.Core.CoreVirtualKeyStates;
 
@@ -70,12 +69,9 @@ public sealed partial class TextViewWindow : Window
     private void Copy()
     {
         var ranges = LineList.SelectedRanges;
-        var data = new DataPackage();
-        data.SetText(ranges.Count == 0
+        Shell.Copy(ranges.Count == 0
             ? _text
             : _lines.Join(ranges.Select(range => (range.FirstIndex, range.LastIndex))));
-        Clipboard.SetContent(data);
-        Clipboard.Flush(); // Otherwise, the text is lost when the window is closed.
         CopyButton.Content = "Copied";
     }
 

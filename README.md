@@ -11,13 +11,17 @@ It is a single executable, `espanso-ui.exe`, with two modes:
 
 ## Screenshots
 
+| Matches | Packages | Settings |
+| --- | --- | --- |
+| ![Management window with the match files, the matches, and the YAML of one](docs/images/matches.png) | ![Management window with the installed packages](docs/images/packages.png) | ![Management window with the settings of espanso](docs/images/settings.png) |
+
 | First-run wizard | Wizard options |
 | --- | --- |
 | ![First page of the wizard](docs/images/wizard.png) | ![Wizard page to start espanso with Windows](docs/images/wizard-auto-start.png) |
 
-| Welcome | Text view |
-| --- | --- |
-| ![Welcome window, with a box to try espanso](docs/images/welcome.png) | ![Text view with a log and two selected lines](docs/images/textview.png) |
+| Search | Welcome | Text view |
+| --- | --- | --- |
+| ![Search window with the triggers, the matches and their files](docs/images/search.png) | ![Welcome window, with a box to try espanso](docs/images/welcome.png) | ![Text view with a log and two selected lines](docs/images/textview.png) |
 
 | Configuration problems | Configuration that can't be loaded |
 | --- | --- |
@@ -83,6 +87,19 @@ sends keys, so don't use the computer while it runs:
 ./scripts/e2e-test.ps1                           # -Repeat 20 helps to find focus problems
 ```
 
+### Management window
+
+It uses the `espanso.exe` or `espansod.exe` in its own folder, or else the one in the `PATH`, and the same
+configuration variables as above. The matches are read-only: to change one, it opens the file. Packages
+are installed and uninstalled by espanso.
+
+The settings are saved in `config/default.yml`. Only the value that changes is written, so the comments
+and the format stay. If the rest of the file would change, nothing is saved, and the window says so.
+
+`espanso match list --json` says which matches espanso uses, but not their files, so the window also
+reads the YAML files and joins both. The package list and the status don't come from espanso's commands,
+because those write to its log each time.
+
 ### Startup time
 
 espanso starts one process per window, so the time it takes to open matters. NativeAOT halves it, and
@@ -99,7 +116,7 @@ This removes `espanso-ui.exe` from the regular Release output: build again to ge
 | Project | Contents |
 | --- | --- |
 | `src/Espanso.UI` | The WinUI 3 app |
-| `src/Espanso.UI.Core` | Everything that doesn't depend on WinUI: arguments, protocol, view models, and the backend interfaces with their mocks |
+| `src/Espanso.UI.Core` | Everything that doesn't depend on WinUI: arguments, protocol, view models, and the backend that reads the files of espanso and runs its commands |
 | `tests/Espanso.UI.Tests` | Unit tests for `Espanso.UI.Core` |
 
 Use only `ThemeResource` brushes in XAML, never hardcoded colors, so that Light, Dark and High
