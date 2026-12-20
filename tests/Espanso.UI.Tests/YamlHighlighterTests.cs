@@ -7,7 +7,8 @@ public class YamlHighlighterTests
     [Fact]
     public void Finds_the_color_of_each_part()
     {
-        const string Yaml = """
+        // The file can have Windows line endings, depending on git.
+        var yaml = """
             # 🙂 Start
             trigger: ":a" # why
             word: true
@@ -17,11 +18,11 @@ public class YamlHighlighterTests
             vars:
               - name: x
                 params: {offset: -86400, "quoted": 'it'}
-            """;
+            """.ReplaceLineEndings("\n");
 
-        var parts = YamlHighlighter.Split(Yaml);
+        var parts = YamlHighlighter.Split(yaml);
 
-        Assert.Equal(Yaml, string.Concat(parts.Select(part => part.Text)));
+        Assert.Equal(yaml, string.Concat(parts.Select(part => part.Text)));
         string[] Get(YamlPartKind kind) => [.. parts.Where(part => part.Kind == kind).Select(part => part.Text.TrimEnd())];
         Assert.Equal(["# 🙂 Start", "# why"], Get(YamlPartKind.Comment));
         Assert.Equal(
