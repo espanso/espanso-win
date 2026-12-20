@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Espanso.UI.Management.MatchesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Espanso.UI.Management"
+    xmlns:management="using:Espanso.UI.Core.Management"
+    ActualThemeChanged="OnActualThemeChanged">
+    <UserControl.Resources>
+        <DataTemplate x:Key="TriggerTemplate" x:DataType="x:String">
+            <Grid MaxWidth="240" HorizontalAlignment="Left">
+                <Border
+                    Background="{ThemeResource AccentFillColorDefaultBrush}"
+                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                    Opacity="0.16" />
+                <TextBlock
+                    Padding="7,2"
+                    FontFamily="Consolas"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                    Text="{x:Bind}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap"
+                    ToolTipService.ToolTip="{x:Bind}" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="200" />
+            <ColumnDefinition Width="5*" MaxWidth="420" />
+            <ColumnDefinition Width="6*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- The colors of the YAML. Code can't use ThemeResource, but it can read them from here. -->
+        <StackPanel Visibility="Collapsed">
+            <TextBlock x:Name="KeyColor" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            <TextBlock x:Name="TextColor" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+            <TextBlock x:Name="LiteralColor" Foreground="{ThemeResource AccentTextFillColorTertiaryBrush}" />
+            <TextBlock x:Name="CommentColor" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
+        </StackPanel>
+
+        <InfoBar
+            Grid.ColumnSpan="3"
+            Title="Some matches may be missing"
+            Margin="16,12,16,0"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasProblems, Mode=OneWay}"
+            Message="{x:Bind ViewModel.Problems, Mode=OneWay}"
+            Severity="Warning" />
+
+        <ListView
+            Grid.Row="1"
+            Padding="4,12"
+            AutomationProperties.Name="Match files"
+            ItemsSource="{x:Bind ViewModel.Files, Mode=OneWay}"
+            SelectedIndex="{x:Bind ViewModel.SelectedFileIndex, Mode=TwoWay}"
+            SelectionMode="Single">
+            <ListView.ItemContainerTransitions>
+                <TransitionCollection />
+            </ListView.ItemContainerTransitions>
+            <ListView.ItemContainerStyle>
+                <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="management:MatchFileItem">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            FontSize="14"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Glyph="&#xE7B8;"
+                            Visibility="{x:Bind IsPackage}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{x:Bind Name}"
+                            TextTrimming="CharacterEllipsis"
+                            TextWrapping="NoWrap"
+                            ToolTipService.ToolTip="{x:Bind Name}" />
+                        <TextBlock
+                            Grid.Column="2"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Text="{x:Bind Count}" />
+                        <FontIcon
+                            Grid.Column="2"
+                            FontSize="14"
+                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                            Glyph="&#xE7BA;"
+                            Visibility="{x:Bind HasError}" />
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <Grid
+            Grid.Row="1"
+            Grid.Column="1"
+            BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+            BorderThickness="1,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBox
+                x:Name="SearchBox"
+                Margin="12,12,12,4"
+                AutomationProperties.Name="Search matches"
+                IsSpellCheckEnabled="False"
+                PlaceholderText="Search matches"
+                Text="{x:Bind ViewModel.Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <ListView
+                x:Name="MatchList"
+                Grid.Row="1"
+                Padding="4"
+                AutomationProperties.Name="Matches"
+                ItemsSource="{x:Bind ViewModel.Results, Mode=OneWay}"
+                SelectedIndex="{x:Bind ViewModel.SelectedIndex, Mode=TwoWay}"
+                SelectionChanged="OnMatchSelectionChanged"
+                SelectionMode="Single">
+                <ListView.ItemContainerTransitions>
+                    <TransitionCollection />
+                </ListView.ItemContainerTransitions>
+                <ListView.ItemContainerStyle>
+                    <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="management:MatchItem">
+                        <Grid
+                            Padding="0,8"
+                            ColumnSpacing="8"
+                            RowSpacing="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <ItemsControl
+                                IsTabStop="False"
+                                ItemTemplate="{StaticResource TriggerTemplate}"
+                                ItemsSource="{x:Bind Triggers}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" Spacing="6" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                            <FontIcon
+                                Grid.Column="1"
+                                FontSize="14"
+                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                Glyph="&#xE7BA;"
+                                ToolTipService.ToolTip="{x:Bind Notice}"
+                                Visibility="{x:Bind HasNotice}" />
+                            <TextBlock
+                                Grid.Column="2"
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                Text="{x:Bind KindName}" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Grid.ColumnSpan="3"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Subtitle}"
+                                TextTrimming="CharacterEllipsis"
+                                TextWrapping="NoWrap" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+            <TextBlock
+                Grid.Row="1"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="No matches"
+                Visibility="{x:Bind ViewModel.HasNoResults, Mode=OneWay}" />
+            <TextBlock
+                Grid.Row="2"
+                Padding="16,8"
+                AutomationProperties.LiveSetting="Polite"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{ThemeResource CaptionTextBlockStyle}"
+                Text="{x:Bind ViewModel.ResultCount, Mode=OneWay}" />
+        </Grid>
+
+        <Grid
+            Grid.Row="1"
+            Grid.Column="2"
+            Padding="20,12"
+            RowSpacing="8"
+            Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <ScrollViewer MaxHeight="96">
+                <ItemsControl
+                    AutomationProperties.HeadingLevel="Level1"
+                    AutomationProperties.Name="{x:Bind ViewModel.Selected.Title, Mode=OneWay}"
+                    FontSize="16"
+                    IsTabStop="False"
+                    ItemTemplate="{StaticResource TriggerTemplate}"
+                    ItemsSource="{x:Bind ViewModel.Selected.Triggers, Mode=OneWay}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <local:WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <Grid Grid.Row="1">
+                <SelectorBar x:Name="Modes" SelectionChanged="OnModeChanged">
+                    <SelectorBarItem x:Name="DetailsMode" IsSelected="True" Text="Details" />
+                    <SelectorBarItem x:Name="SourceMode" Text="YAML" />
+                </SelectorBar>
+                <Button
+                    HorizontalAlignment="Right"
+                    Click="OnOpenFileClick"
+                    Content="Open file"
+                    Visibility="{x:Bind ViewModel.Selected.HasSource, Mode=OneWay}" />
+            </Grid>
+
+            <ScrollViewer x:Name="DetailsView" Grid.Row="2">
+                <StackPanel Spacing="12">
+                    <InfoBar
+                        IsClosable="False"
+                        IsOpen="{x:Bind ViewModel.Selected.HasNotice, Mode=OneWay}"
+                        Message="{x:Bind ViewModel.Selected.Notice, Mode=OneWay}"
+                        Severity="Warning" />
+                    <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.Selected.HasContent, Mode=OneWay}">
+                        <TextBlock
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Text="{x:Bind ViewModel.Selected.KindName, Mode=OneWay}" />
+                        <Border
+                            Padding="12,8"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{ThemeResource ControlCornerRadius}">
+                            <TextBlock
+                                IsTextSelectionEnabled="True"
+                                Text="{x:Bind ViewModel.Selected.Content, Mode=OneWay}"
+                                TextWrapping="Wrap" />
+                        </Border>
+                    </StackPanel>
+                    <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Selected.Details, Mode=OneWay}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="management:MatchDetail">
+                                <StackPanel Margin="0,0,0,12" Spacing="4">
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Style="{ThemeResource CaptionTextBlockStyle}"
+                                        Text="{x:Bind Name}" />
+                                    <TextBlock
+                                        FontFamily="Consolas"
+                                        IsTextSelectionEnabled="True"
+                                        Text="{x:Bind Value}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer x:Name="SourceView" Grid.Row="2" Visibility="Collapsed">
+                <Border
+                    Padding="12,8"
+                    VerticalAlignment="Top"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="{ThemeResource ControlCornerRadius}">
+                    <TextBlock
+                        x:Name="SourceText"
+                        FontFamily="Consolas"
+                        IsTextSelectionEnabled="True"
+                        TextWrapping="Wrap" />
+                </Border>
+            </ScrollViewer>
+        </Grid>
+
+        <TextBlock
+            Grid.Row="1"
+            Grid.Column="2"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="Select a match to see its details"
+            Visibility="{x:Bind ViewModel.HasNoSelection, Mode=OneWay}" />
+    </Grid>
+</UserControl>

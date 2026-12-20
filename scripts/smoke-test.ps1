@@ -57,7 +57,10 @@ if ($process.ExitCode -eq 0) { throw 'unknown subcommand: expected a non-zero ex
 if ($stderr -notmatch "unknown subcommand 'nope'") { throw "unknown subcommand: unexpected stderr '$stderr'" }
 "ok: unknown subcommand exits with $($process.ExitCode) and: $($stderr.Trim())"
 
-Close-Ui 'app mode' (Start-Ui @())
+$process = Start-Ui @()
+Close-Ui 'app mode' $process
+$output = $process.StandardOutput.ReadToEnd() + $process.StandardError.ReadToEnd()
+if ($output) { throw "app mode: unexpected output '$output'" }
 'ok: app mode opens a window and exits with 0 when it is closed'
 
 $search = @('search', '-j', '-i', '-')

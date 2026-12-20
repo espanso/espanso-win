@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Espanso.UI.Management.DiagnosticsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:management="using:Espanso.UI.Core.Management"
+    xmlns:textview="using:Espanso.UI.Core.TextView"
+    Loaded="OnLoaded">
+    <Grid Padding="24,12" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                AutomationProperties.HeadingLevel="Level1"
+                Style="{ThemeResource TitleTextBlockStyle}"
+                Text="Diagnostics &amp; logs"
+                TextTrimming="CharacterEllipsis" />
+            <Button Grid.Column="1" Click="OnRefreshClick" Content="Refresh" />
+            <Button
+                Grid.Column="2"
+                Click="OnOpenFolderClick"
+                Content="Open config folder"
+                Visibility="{x:Bind ViewModel.HasConfigFolder}" />
+            <Button x:Name="CopyButton" Grid.Column="3" Click="OnCopyClick" Content="Copy diagnostics" />
+        </Grid>
+
+        <Border
+            Grid.Row="1"
+            Padding="16,12"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="{ThemeResource ControlCornerRadius}">
+            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Details, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="management:MatchDetail">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Name}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                IsTextSelectionEnabled="True"
+                                Text="{x:Bind Value}"
+                                TextWrapping="Wrap" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+
+        <InfoBar
+            Grid.Row="2"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasError, Mode=OneWay}"
+            Message="{x:Bind ViewModel.Error, Mode=OneWay}"
+            Severity="Error" />
+
+        <TextBlock
+            Grid.Row="3"
+            AutomationProperties.HeadingLevel="Level2"
+            Style="{ThemeResource BodyStrongTextBlockStyle}"
+            Text="Log" />
+
+        <!-- Not a TextBox: it takes seconds to show a log of some megabytes. -->
+        <ListView
+            x:Name="LogList"
+            Grid.Row="4"
+            Padding="0,4"
+            AutomationProperties.Name="Log"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="{ThemeResource ControlCornerRadius}"
+            ItemsSource="{x:Bind ViewModel.LogLines, Mode=OneWay}"
+            SelectionMode="None">
+            <ListView.ItemContainerTransitions>
+                <TransitionCollection />
+            </ListView.ItemContainerTransitions>
+            <ListView.ItemContainerStyle>
+                <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Padding" Value="12,1" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="textview:TextLine">
+                    <TextBlock
+                        FontFamily="Consolas"
+                        IsTextSelectionEnabled="True"
+                        Text="{x:Bind Text}"
+                        TextWrapping="Wrap" />
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+        <TextBlock
+            Grid.Row="4"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="The log is empty"
+            Visibility="{x:Bind ViewModel.HasNoLog, Mode=OneWay}" />
+    </Grid>
+</UserControl>

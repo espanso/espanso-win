@@ -1,13 +1,14 @@
 namespace Espanso.UI.Core.Backend;
 
-/// <summary>Observes and controls the running espanso daemon.</summary>
+/// <summary>Observes the running espanso.</summary>
 public interface IDaemonClient
 {
-    Task<DaemonStatus> GetStatusAsync(CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Whether espanso is running. It can still be disabled: espanso doesn't tell until
+    /// https://github.com/espanso/espanso/issues/2910.
+    /// </summary>
+    Task<bool> IsRunningAsync(CancellationToken cancellationToken = default);
 
-    Task SetEnabledAsync(bool enabled, CancellationToken cancellationToken = default);
-
-    Task RestartAsync(CancellationToken cancellationToken = default);
+    /// <exception cref="BackendException">espanso can't be started.</exception>
+    Task<string> GetVersionAsync(CancellationToken cancellationToken = default);
 }
-
-public sealed record DaemonStatus(bool IsRunning, bool IsEnabled);

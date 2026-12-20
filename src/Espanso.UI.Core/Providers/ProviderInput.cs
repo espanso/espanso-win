@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using Espanso.UI.Core.Backend;
 using Espanso.UI.Core.Cli;
 
 namespace Espanso.UI.Core.Providers;
@@ -21,7 +22,7 @@ public static class ProviderInput
         {
             using var stream = request.Input == ProviderRequest.Stdin
                 ? Console.OpenStandardInput()
-                : OpenFile(request.Input ?? throw new ProviderException("missing input"));
+                : SharedFile.Open(request.Input ?? throw new ProviderException("missing input"));
             using var reader = new StreamReader(stream, Encoding.UTF8);
             return reader.ReadToEnd();
         }
@@ -30,10 +31,6 @@ public static class ProviderInput
             throw new ProviderException($"unable to read the input: {e.Message}", e);
         }
     }
-
-    // espanso can be writing the file, when it is its log.
-    private static FileStream OpenFile(string path) =>
-        new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 
     public static T Parse<T>(string json, JsonTypeInfo<T> type)
         where T : class, IProtocolRequest

@@ -1,0 +1,61 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using Espanso.UI.Core.Backend;
+
+namespace Espanso.UI.Core.Management;
+
+/// <summary>The management window, with the view models of its pages.</summary>
+public sealed partial class MainViewModel(
+    IDaemonClient daemon,
+    MatchesViewModel matches,
+    PackagesViewModel packages,
+    DiagnosticsViewModel diagnostics,
+    SettingsViewModel settings) : ObservableObject
+{
+    public MatchesViewModel Matches { get; } = matches;
+
+    public PackagesViewModel Packages { get; } = packages;
+
+    public DiagnosticsViewModel Diagnostics { get; } = diagnostics;
+
+    public SettingsViewModel Settings { get; } = settings;
+
+    /// <summary>Null until the first check.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Status), nameof(IsStopped), nameof(HasStatus))]
+    public partial bool? IsRunning { get; private set; }
+
+    public bool HasStatus => IsRunning is not null;
+
+    public bool IsStopped => IsRunning == false;
+
+    public string Status => IsRunning == true ? "Running" : "Not running";
+
+    public async Task UpdateStatusAsync() => IsRunning = await daemon.IsRunningAsync();
+
+    /// <summary>Reads again everything that comes from the configuration files.</summary>
+    public Task LoadConfigAsync() => Task.WhenAll(Matches.LoadAsync(), Packages.LoadAsync(), Settings.LoadAsync());
+
+    /// <summary>Creates the view models for the espanso of this computer.</summary>
+    /// <param name="uiFolder">Folder of the executable of the UI.</param>
+    /// <param name="uiVersion">Version of the UI.</param>
+    /// <param name="paths">The folders of that espanso.</param>
+    public static MainViewModel Create(string uiFolder, string uiVersion, out EspansoPaths paths)
+    {
+        var executable = EspansoCli.FindExecutable(uiFolder, Environment.GetEnvironmentVariable("PATH"));
+        paths = EspansoPaths.Find(Path.GetDirectoryName(executable) ?? uiFolder);
+        var cli = new EspansoCli(executable);
+        var daemon = new DaemonClient(paths, cli);
+        return new MainViewModel(
+            daemon,
+            new MatchesViewModel(new MatchCatalog(paths, cli)),
+            new PackagesViewModel(new PackageService(paths, cli)),
+            new DiagnosticsViewModel(
+                paths,
+                executable,
+                daemon,
+                new LogSource(paths),
+                uiVersion,
+                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
+            new SettingsViewModel(new ConfigStore(paths)));
+    }
+}
