@@ -3,6 +3,7 @@ using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics;
 using WinRT.Interop;
 
@@ -40,6 +41,7 @@ internal static partial class PopupWindow
     {
         window.ExtendsContentIntoTitleBar = true;
         window.SetTitleBar(titleBar);
+        titleBar.IconSource = new ImageIconSource { ImageSource = new BitmapImage(new Uri("ms-appx:///Assets/logo.png")) };
         MoveToCurrentDisplay(window);
     }
 
