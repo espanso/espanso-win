@@ -70,6 +70,8 @@ public sealed partial class MainWindow : Window
         _watcher?.Dispose();
     }
 
+    private async void OnStartClick(object sender, RoutedEventArgs e) => await ViewModel.StartAsync();
+
     private async void OnUpdateClick(object sender, RoutedEventArgs e) => await ViewModel.Updates.InstallAsync();
 
     private void OnOpenReleaseClick(object sender, RoutedEventArgs e) => Shell.Open(ViewModel.Updates.Available!.PageUrl);

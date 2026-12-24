@@ -329,6 +329,32 @@ public sealed class BackendTests : IDisposable
     }
 
     [Fact]
+    public async Task Starting_runs_the_launcher_and_waits_for_the_worker()
+    {
+        var path = Path.Combine(Directory.CreateDirectory(_paths.Runtime).FullName, "espanso-worker.lock");
+        using var worker = new FileStream(path, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete);
+#pragma warning disable CA1416 // The tests only run on Windows.
+        _cli.OnLaunch = () => Task.Delay(500).ContinueWith(_ => worker.Lock(0, long.MaxValue));
+#pragma warning restore CA1416
+        var daemon = new DaemonClient(_paths, _cli);
+
+        await daemon.StartAsync(Cancellation);
+
+        Assert.Equal(["launcher"], Assert.Single(_cli.Launches));
+        Assert.True(await daemon.IsRunningAsync(Cancellation));
+    }
+
+    [Fact]
+    public async Task Starting_fails_if_the_worker_does_not_run_in_time()
+    {
+        var daemon = new DaemonClient(_paths, _cli, TimeSpan.FromMilliseconds(300));
+
+        var error = await Assert.ThrowsAsync<BackendException>(() => daemon.StartAsync(Cancellation));
+
+        Assert.Contains("didn't start", error.Message);
+    }
+
+    [Fact]
     public async Task The_log_can_be_missing()
     {
         var log = new LogSource(_paths);
@@ -427,6 +453,17 @@ public sealed class BackendTests : IDisposable
         {
             Calls.Add(arguments);
             return Task.FromResult(new CliResult(ExitCode, Output, Error));
+        }
+
+        public List<IReadOnlyList<string>> Launches { get; } = [];
+
+        /// <summary>What the launched command does.</summary>
+        public Action? OnLaunch { get; set; }
+
+        public void Launch(IReadOnlyList<string> arguments)
+        {
+            Launches.Add(arguments);
+            OnLaunch?.Invoke();
         }
     }
 }
