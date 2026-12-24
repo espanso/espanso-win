@@ -57,34 +57,64 @@
             </StackPanel>
         </Border>
 
-        <InfoBar
-            Title="{x:Bind ViewModel.Updates.Title, Mode=OneWay}"
-            Grid.Row="1"
-            Margin="8,0,8,8"
-            IsOpen="{x:Bind ViewModel.Updates.IsAvailable, Mode=OneWay}"
-            Message="{x:Bind ViewModel.Updates.Message, Mode=OneWay}">
-            <StackPanel Margin="0,0,0,12" Spacing="8">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Button
-                        Click="OnUpdateClick"
-                        Content="Update"
-                        IsEnabled="{x:Bind ViewModel.Updates.IsIdle, Mode=OneWay}"
-                        Style="{ThemeResource AccentButtonStyle}"
-                        Visibility="{x:Bind ViewModel.Updates.CanInstall, Mode=OneWay}" />
-                    <Button Click="OnOpenReleaseClick" Content="Open the release page" />
+        <StackPanel Grid.Row="1">
+            <InfoBar
+                Title="espanso isn't running"
+                Margin="8,0,8,8"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.IsStopped, Mode=OneWay}"
+                Message="Your matches won't expand until it starts."
+                Severity="Warning">
+                <StackPanel Margin="0,0,0,12" Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            Click="OnStartClick"
+                            Content="Start espanso"
+                            IsEnabled="{x:Bind ViewModel.CanStart, Mode=OneWay}"
+                            Style="{ThemeResource AccentButtonStyle}" />
+                        <ProgressRing
+                            Width="20"
+                            Height="20"
+                            AutomationProperties.Name="Starting espanso"
+                            IsActive="{x:Bind ViewModel.IsStarting, Mode=OneWay}" />
+                    </StackPanel>
+                    <TextBlock
+                        AutomationProperties.LiveSetting="Assertive"
+                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                        Text="{x:Bind ViewModel.StartError, Mode=OneWay}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind ViewModel.HasStartError, Mode=OneWay}" />
                 </StackPanel>
-                <ProgressBar
-                    AutomationProperties.Name="Download of the update"
-                    Visibility="{x:Bind ViewModel.Updates.IsInstalling, Mode=OneWay}"
-                    Value="{x:Bind ViewModel.Updates.Progress, Mode=OneWay}" />
-                <TextBlock
-                    AutomationProperties.LiveSetting="Assertive"
-                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                    Text="{x:Bind ViewModel.Updates.Error, Mode=OneWay}"
-                    TextWrapping="Wrap"
-                    Visibility="{x:Bind ViewModel.Updates.HasError, Mode=OneWay}" />
-            </StackPanel>
-        </InfoBar>
+            </InfoBar>
+
+            <InfoBar
+                Title="{x:Bind ViewModel.Updates.Title, Mode=OneWay}"
+                Margin="8,0,8,8"
+                IsOpen="{x:Bind ViewModel.Updates.IsAvailable, Mode=OneWay}"
+                Message="{x:Bind ViewModel.Updates.Message, Mode=OneWay}">
+                <StackPanel Margin="0,0,0,12" Spacing="8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            Click="OnUpdateClick"
+                            Content="Update"
+                            IsEnabled="{x:Bind ViewModel.Updates.IsIdle, Mode=OneWay}"
+                            Style="{ThemeResource AccentButtonStyle}"
+                            Visibility="{x:Bind ViewModel.Updates.CanInstall, Mode=OneWay}" />
+                        <Button Click="OnOpenReleaseClick" Content="Open the release page" />
+                    </StackPanel>
+                    <ProgressBar
+                        AutomationProperties.Name="Download of the update"
+                        Visibility="{x:Bind ViewModel.Updates.IsInstalling, Mode=OneWay}"
+                        Value="{x:Bind ViewModel.Updates.Progress, Mode=OneWay}" />
+                    <TextBlock
+                        AutomationProperties.LiveSetting="Assertive"
+                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                        Text="{x:Bind ViewModel.Updates.Error, Mode=OneWay}"
+                        TextWrapping="Wrap"
+                        Visibility="{x:Bind ViewModel.Updates.HasError, Mode=OneWay}" />
+                </StackPanel>
+            </InfoBar>
+        </StackPanel>
 
         <NavigationView
             x:Name="Navigation"

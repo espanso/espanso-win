@@ -1,6 +1,7 @@
 using Espanso.UI.Core.Backend;
 using Espanso.UI.Core.Backend.Mocks;
 using Espanso.UI.Core.Management;
+using Espanso.UI.Core.Updates;
 
 namespace Espanso.UI.Tests;
 
@@ -263,6 +264,79 @@ public class ManagementTests
         Assert.Contains(@"Configuration: %USERPROFILE%\AppData\Roaming\espanso", viewModel.Report);
         Assert.DoesNotContain("someone", viewModel.Report, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("mock log line", viewModel.Report);
+    }
+
+    [Fact]
+    public async Task Espanso_can_be_started_when_it_is_not_running()
+    {
+        var daemon = new MockDaemonClient { IsRunning = false };
+        var viewModel = CreateMain(daemon);
+        await viewModel.UpdateStatusAsync();
+        Assert.Equal((true, true, "Not running"), (viewModel.IsStopped, viewModel.CanStart, viewModel.Status));
+
+        await viewModel.StartAsync();
+
+        Assert.Equal(1, daemon.Starts);
+        Assert.Equal((false, false, "Running", false), (viewModel.IsStopped, viewModel.CanStart, viewModel.Status, viewModel.HasStartError));
+    }
+
+    [Fact]
+    public async Task Shows_why_espanso_did_not_start()
+    {
+        var daemon = new MockDaemonClient { IsRunning = false, StartError = "didn't start" };
+        var viewModel = CreateMain(daemon);
+        await viewModel.UpdateStatusAsync();
+
+        await viewModel.StartAsync();
+
+        Assert.Equal((true, true, "didn't start"), (viewModel.IsStopped, viewModel.CanStart, viewModel.StartError));
+
+        // Started some other way, like the Start menu.
+        daemon.StartError = null;
+        daemon.IsRunning = true;
+        await viewModel.UpdateStatusAsync();
+        Assert.False(viewModel.HasStartError);
+    }
+
+    [Fact]
+    public async Task Espanso_is_not_started_while_it_runs()
+    {
+        var daemon = new MockDaemonClient();
+        var viewModel = CreateMain(daemon);
+        await viewModel.UpdateStatusAsync();
+
+        await viewModel.StartAsync();
+
+        Assert.Equal(0, daemon.Starts);
+    }
+
+    private static MainViewModel CreateMain(MockDaemonClient daemon) => new(
+        daemon,
+        new MatchesViewModel(new MockMatchCatalog()),
+        new PackagesViewModel(new MockPackageService()),
+        new DiagnosticsViewModel(
+            new EspansoPaths(@"C:\config", null, @"C:\runtime"), null, daemon, new MockLogSource(), "0.1.0", "2.4.1", @"C:\Users\someone"),
+        new SettingsViewModel(new MockConfigStore()),
+        new UpdatesViewModel(new StubUpdater()));
+
+    private sealed class StubUpdater : IUpdater
+    {
+        public UpdateState State { get; } = new();
+
+        public bool IsInstalled => false;
+
+        public Release? Available => null;
+
+        public bool IsCheckDue => false;
+
+        public void SetEnabled(bool isEnabled)
+        {
+        }
+
+        public Task CheckAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task InstallAsync(Release release, IProgress<double> progress, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
     }
 
     private sealed class FailingPackageService : IPackageService

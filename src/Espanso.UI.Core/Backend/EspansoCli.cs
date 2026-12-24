@@ -12,6 +12,10 @@ public interface IEspansoCli
     /// <exception cref="BackendException">espanso can't be started, or doesn't end in time.</exception>
     Task<CliResult> RunAsync(
         IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken = default);
+
+    /// <summary>Starts a command that keeps running, without waiting for it.</summary>
+    /// <exception cref="BackendException">espanso can't be started.</exception>
+    void Launch(IReadOnlyList<string> arguments);
 }
 
 /// <param name="executable">Path of espanso's executable, or null if it wasn't found.</param>
@@ -74,6 +78,31 @@ public sealed class EspansoCli(string? executable) : IEspansoCli
             process.Kill(entireProcessTree: true);
             cancellationToken.ThrowIfCancellationRequested();
             throw new BackendException($"espanso didn't answer in {timeout.TotalSeconds:0} seconds.", e);
+        }
+    }
+
+    public void Launch(IReadOnlyList<string> arguments)
+    {
+        if (executable is null)
+        {
+            throw new BackendException("The espanso executable wasn't found.");
+        }
+
+        // Through the shell, so that espanso doesn't inherit the handles of the UI: core may be reading its
+        // output until the end, which would never come while espanso holds it open.
+        var info = new ProcessStartInfo(executable, arguments)
+        {
+            UseShellExecute = true,
+            WorkingDirectory = Path.GetDirectoryName(executable),
+        };
+
+        try
+        {
+            Process.Start(info)?.Dispose();
+        }
+        catch (Win32Exception e)
+        {
+            throw new BackendException($"Unable to start espanso: {e.Message}", e);
         }
     }
 }
