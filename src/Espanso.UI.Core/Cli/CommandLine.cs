@@ -30,6 +30,7 @@ public static class CommandLine
             "welcome" => ProviderKind.Welcome,
             "wizard" => ProviderKind.Wizard,
             "tray" => ProviderKind.Tray,
+            "suggest" => ProviderKind.Suggest,
             _ => null,
         };
 
@@ -78,7 +79,7 @@ public static class CommandLine
             return new LaunchMode.Invalid($"'{args[0]}' requires '--title <title>'");
         }
 
-        if (kind == ProviderKind.Wizard && request.Input != ProviderRequest.Stdin)
+        if (kind is ProviderKind.Wizard or ProviderKind.Suggest && request.Input != ProviderRequest.Stdin)
         {
             return new LaunchMode.Invalid($"'{args[0]}' is a conversation, so it requires '-i -'");
         }

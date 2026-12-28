@@ -8,6 +8,7 @@ using Espanso.UI.Core.Form;
 using Espanso.UI.Core.Management;
 using Espanso.UI.Core.Providers;
 using Espanso.UI.Core.Search;
+using Espanso.UI.Core.Suggest;
 using Espanso.UI.Core.Tray;
 using Espanso.UI.Core.Troubleshoot;
 using Espanso.UI.Core.Updates;
@@ -15,6 +16,7 @@ using Espanso.UI.Core.Welcome;
 using Espanso.UI.Core.Wizard;
 using Espanso.UI.Form;
 using Espanso.UI.Search;
+using Espanso.UI.Suggest;
 using Espanso.UI.TextView;
 using Espanso.UI.Tray;
 using Espanso.UI.Troubleshoot;
@@ -116,6 +118,10 @@ public static class Program
                 RunTray(request);
                 return ExitCodes.Success;
 
+            case ProviderKind.Suggest:
+                RunSuggest();
+                return ExitCodes.Success;
+
             default:
                 throw new InvalidOperationException("unhandled provider");
         }
@@ -184,6 +190,52 @@ public static class Program
         var viewModel = new TrayViewModel(tray, action => action.Write(output), update?.Version);
         RunApp(() => new TrayWindow(viewModel, cursor));
         viewModel.FinalAction?.Write(output);
+    }
+
+    private static void RunSuggest()
+    {
+        // espanso keeps stdin open, and sends one request per line until the worker stops.
+        var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8);
+        // Not disposed: that would fail if espanso closed the connection.
+        var output = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false));
+        RunApp(
+            () =>
+            {
+                var settings = SuggestSettingsStore.For(EspansoPaths.Find(AppContext.BaseDirectory));
+                var window = new SuggestWindow(trigger => new SuggestAnswer(trigger).Write(output), settings.Load);
+                var queue = window.DispatcherQueue;
+                var ready = window.Ready;
+                _ = Task.Run(async () =>
+                {
+                    await ready;
+                    try
+                    {
+                        // Found once per list, here because UI Automation can be slow.
+                        var anchor = default(Windows.Graphics.RectInt32);
+                        var wasEmpty = true;
+                        while (input.ReadLine() is { } line)
+                        {
+                            var request = ProviderInput.Parse(line, SuggestJsonContext.Default.SuggestRequest);
+                            if (wasEmpty && request.Items.Count > 0)
+                            {
+                                anchor = CaretLocator.Find();
+                            }
+
+                            wasEmpty = request.Items.Count == 0;
+                            var at = anchor;
+                            queue.TryEnqueue(() => window.Update(request, at));
+                        }
+                    }
+                    catch (ProviderException e)
+                    {
+                        StandardError.WriteLine($"espanso-ui: suggest: {e.Message}");
+                        Environment.Exit(ExitCodes.Failure);
+                    }
+
+                    queue.TryEnqueue(Application.Current.Exit);
+                });
+                return window;
+            });
     }
 
     private static void WriteAnswer<T>(T answer, JsonTypeInfo<T> type)

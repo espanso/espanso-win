@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Espanso.UI.Core.Backend;
+using Espanso.UI.Core.Suggest;
 using Espanso.UI.Core.Updates;
 
 namespace Espanso.UI.Core.Management;
@@ -109,7 +110,7 @@ public sealed partial class MainViewModel(
                 uiVersion,
                 bundledEspanso,
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)),
-            new SettingsViewModel(new ConfigStore(paths)),
+            new SettingsViewModel(new ConfigStore(paths), SuggestSettingsStore.For(paths)),
             new UpdatesViewModel(createUpdater(paths)));
     }
 }
