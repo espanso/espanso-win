@@ -103,6 +103,30 @@ internal static partial class PopupWindow
     }
 
     /// <summary>
+    /// Changes the size of the content, and puts the window under a line of text, or above it if there
+    /// isn't enough room under it, like the completion list of an editor.
+    /// </summary>
+    /// <param name="line">The text cursor, in pixels. Its height is the one of the line.</param>
+    public static void ResizeUnder(Window window, RectInt32 line, double widthInDips, double heightInDips)
+    {
+        var area = DisplayArea.GetFromPoint(new PointInt32(line.X, line.Y), DisplayAreaFallback.Nearest).WorkArea;
+        var appWindow = window.AppWindow;
+        appWindow.Move(new PointInt32(area.X, area.Y)); // The scale is the one of its display.
+        var scale = GetDpiForWindow(WindowNative.GetWindowHandle(window)) / DefaultDpi;
+
+        var gap = (int)(4 * scale);
+        var width = Math.Min((int)Math.Ceiling(widthInDips * scale), area.Width);
+        var height = Math.Min((int)Math.Ceiling(heightInDips * scale), area.Height);
+        var below = line.Y + line.Height + gap;
+        var y = below + height <= area.Y + area.Height ? below : line.Y - gap - height;
+        appWindow.MoveAndResize(new RectInt32(
+            Math.Clamp(line.X, area.X, area.X + area.Width - width),
+            Math.Clamp(y, area.Y, area.Y + area.Height - height),
+            width,
+            height));
+    }
+
+    /// <summary>
     /// Gives the window the keyboard focus. Windows doesn't let background processes take it, unless
     /// the last input came from them: modulo also presses Alt because of this.
     /// </summary>

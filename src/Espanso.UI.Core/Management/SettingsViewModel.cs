@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Espanso.UI.Core.Backend;
+using Espanso.UI.Core.Suggest;
 
 namespace Espanso.UI.Core.Management;
 
@@ -29,16 +30,29 @@ public sealed partial class SettingsViewModel : ObservableObject
         new("inject", "Key presses"),
     ];
 
+    /// <summary>The options of this UI start with it. They are saved in its own file.</summary>
+    private const string UiPrefix = "ui:";
+    private const string SuggestionWidth = UiPrefix + "suggestion_width";
+    private const string SuggestionRows = UiPrefix + "suggestion_rows";
+
     private readonly IConfigStore _store;
+    private readonly SuggestSettingsStore? _suggestStore;
     private readonly Dictionary<string, SettingItem> _known;
 
     // To ignore what was read before the last change.
     private int _changes;
     private int _pendingChanges;
 
-    public SettingsViewModel(IConfigStore store)
+    /// <param name="suggestStore">Null to hide the size of the suggestions.</param>
+    public SettingsViewModel(IConfigStore store, SuggestSettingsStore? suggestStore = null)
     {
         _store = store;
+        _suggestStore = suggestStore;
+        if (suggestStore is null)
+        {
+            Groups.Find(group => group.Title == "Suggestions")!.Items.RemoveAll(item => item.Key.StartsWith(UiPrefix));
+        }
+
         _known = Groups.SelectMany(group => group.Items).ToDictionary(item => item.Key);
         foreach (var item in _known.Values)
         {
@@ -64,6 +78,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             new("toggle_key", "\uE765", "Toggle key", "Press it twice to disable or enable espanso.", "OFF", SettingKind.Choice, ToggleKeys),
             new("search_shortcut", "\uE721", "Search shortcut", "Opens the search window.", "ALT+SPACE", SettingKind.Shortcut),
             new("search_trigger", "\uE70F", "Search trigger", "Type it to open the search window. Leave it empty to turn it off.", "OFF", SettingKind.Text),
+        ]),
+        new("Suggestions",
+        [
+            new("suggestion_prefix", "\uE8D2", "Suggestion prefix", "Type it, then the start of a trigger, to choose among the matches. Leave it empty to turn it off.", "OFF", SettingKind.Text),
+            new(SuggestionWidth, "\uE740", "Width", "Width of the list of suggestions, in pixels.", SuggestSettings.DefaultWidth.ToString(), SettingKind.Number),
+            new(SuggestionRows, "\uE8FD", "Visible suggestions", "How many suggestions the list shows without scrolling.", SuggestSettings.DefaultRows.ToString(), SettingKind.Number),
         ]),
         new("Insertion",
         [
@@ -127,6 +147,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         Error = "";
         FilePath = options.Path;
         var values = options.Values.ToDictionary();
+        if (_suggestStore?.Load() is { } suggest)
+        {
+            values[SuggestionWidth] = suggest.Width.ToString();
+            values[SuggestionRows] = suggest.Rows.ToString();
+        }
+
         foreach (var item in _known.Values)
         {
             item.Value = values.GetValueOrDefault(item.Key, item.DefaultValue);
@@ -140,6 +166,17 @@ public sealed partial class SettingsViewModel : ObservableObject
         ];
     }
 
+    private void SaveSuggestSettings()
+    {
+        int Number(string key, int fallback) => int.TryParse(_known[key].Value, out var value) ? value : fallback;
+        var settings = new SuggestSettings
+        {
+            Width = Number(SuggestionWidth, SuggestSettings.DefaultWidth),
+            Rows = Number(SuggestionRows, SuggestSettings.DefaultRows),
+        };
+        _suggestStore!.Save(settings.Valid());
+    }
+
     private async Task SaveAsync(SettingItem item)
     {
         _changes++;
@@ -147,7 +184,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         var error = "";
         try
         {
-            await _store.SetOptionAsync(item.Key, item.Value, isText: item.IsText && !item.IsOff);
+            if (item.Key.StartsWith(UiPrefix))
+            {
+                SaveSuggestSettings();
+            }
+            else
+            {
+                await _store.SetOptionAsync(item.Key, item.Value, isText: item.IsText && !item.IsOff);
+            }
         }
         catch (BackendException e)
         {
