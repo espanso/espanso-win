@@ -82,7 +82,8 @@ public sealed partial class SuggestWindow : Window
         if (!_items.SequenceEqual(request.Items))
         {
             _items = request.Items;
-            List.ItemsSource = _items;
+            // A List, and not the interface: NativeAOT only has the WinRT code for the types it can see.
+            List.ItemsSource = _items.ToList();
             List.UpdateLayout();
             if (!IsWindowVisible(_handle))
             {
